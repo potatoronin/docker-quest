@@ -1,18 +1,8 @@
-# Docker Quest (Personal-OS)
+# Docker Quest
 
-**Docker Quest** is a gamified Docker host administration and observability app for `personal-os`. It delivers standard Docker host admin workflows—listing containers across environments, checking app health/links, inspecting configs, and tailing logs—through a **high-craft visual and interactive experience** rather than a static CRUD table.
+**Docker Quest** is a gamified Docker host administration and observability app. It delivers standard Docker host admin workflows—listing containers across environments, checking app health/links, inspecting configs, and tailing logs—through a **high-craft visual and interactive experience** rather than a static CRUD table.
 
 > **Design Thesis:** Infrastructure admin tools don't have to feel like spreadsheets. Every container is a living unit in an interactive Dockyard; CPU/RAM/network traffic drives real-time motion, log errors spark visible alerts, and routine maintenance becomes fast, tactile, and rewarding—without ever slowing down a real debugging workflow.
-
----
-
-## Context in `personal-os`
-
-`personal-os` currently hosts services such as:
-- `bob` — TypeScript/Express gateway with a Portainer adapter (`bob/src/adapters/portainer.ts`) and infra aggregator (`bob/src/services/infra.ts`) that already discovers Portainer environments, containers, published ports, labels, and Noco/local apps.
-- `personal-finance` & `habits` — Node.js + Express apps with modular vanilla frontend UIs deployed via `.gitlab-ci.yml` onto the `dev` Docker network with labels such as `tier`, `depends`, and `cicd`.
-
-Docker Quest builds directly on these conventions so it can run alongside them on the LAN, reuse Portainer/Docker endpoints (directly or via `bob`), and ship through the same Docker + GitLab CI pipeline.
 
 ---
 
@@ -39,4 +29,4 @@ Docker Quest builds directly on these conventions so it can run alongside them o
 1. **Admin Utility First, Game Second:** Every gamified visual must encode real telemetry (CPU, memory, restarts, health, error rate) and never hide or delay emergency actions like checking logs or restarting a crashed service.
 2. **Tactile & Direct:** Click a container vessel to inspect it, drag-select or chord-key to compare logs, pull a guarded lever to restart a stateful DB, and watch network beams pulse along `depends` links.
 3. **Calm at Idle, Electric on Anomaly:** Healthy containers breathe gently; errors, OOM kills, and crash loops emit unmistakable visual/spatial cues so problems pop out in under a second.
-4. **LAN-Simple & Self-Contained:** Fits `personal-os` conventions—lightweight Node/TypeScript service, Dockerized, zero heavy external SaaS dependencies.
+4. **LAN-Simple & Self-Contained:** conventions—lightweight Node/TypeScript service, Dockerized, zero heavy external SaaS dependencies.
