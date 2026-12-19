@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Docker Quest — Cozy Cartoon Harbor Town (HD Art)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b1018;
+      --card: #121a26;
+      --border: #263244;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #38bdf8;
+      --primary-foreground: #082f49;
+      --link: #38bdf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    canvas { touch-action: none; user-select: none; }
+    @keyframes popToast {
+      0% { opacity: 0; transform: translateY(10px) scale(0.9); }
+      20% { opacity: 1; transform: translateY(0) scale(1.04); }
+      35% { transform: translateY(-2px) scale(1); }
+      85% { opacity: 1; transform: translateY(-10px) scale(1); }
+      100% { opacity: 0; transform: translateY(-18px) scale(0.95); }
+    }
+    .xp-toast { animation: popToast 2s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-4 min-h-screen flex flex-col gap-3">
+
+  <!-- TOP HARBOR COMMAND BAR -->
+  <header class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] border-2 border-[var(--border)] flex items-center justify-center font-bold text-base shrink-0">
+        ⚓
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="font-bold text-sm tracking-tight">Port NUC-01 · Harbor Town</span>
+          <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] font-mono">192.168.50.3</span>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)] truncate">
+          Drag landmarks · Click for Logbook · Right-click for Harbor Wheel
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Controls -->
+    <div class="flex flex-wrap items-center gap-1.5">
+      <div class="inline-flex rounded-xl border border-[var(--border)] p-0.5 bg-[var(--background)]">
+        <button id="btnViewHarbor" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] transition">
+          Harbor Town
+        </button>
+        <button id="btnViewManifest" class="px-2.5 py-1 text-xs font-semibold rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">
+          Manifest
+        </button>
+      </div>
+
+      <button id="btnSky" class="px-2.5 py-1.5 text-xs font-semibold rounded-xl border-2 border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition">
+        ☀️ Day
+      </button>
+
+      <button id="btnLighthouse" class="px-2.5 py-1.5 text-xs font-semibold rounded-xl border-2 border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition">
+        🔦 Hail Harbor
+      </button>
+
+      <button id="btnStorm" class="px-2.5 py-1.5 text-xs font-semibold rounded-xl border-2 border-[var(--border)] bg-[var(--background)] hover:border-[var(--warning)] text-[var(--warning)] transition">
+        ⛈️ Trigger Storm
+      </button>
+
+      <button id="btnResetLayout" class="px-2.5 py-1.5 text-xs font-medium rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">
+        Tidy Town
+      </button>
+
+      <button id="btnSound" class="px-2.5 py-1.5 text-xs font-medium rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition">
+        🔔 Sound: Off
+      </button>
+    </div>
+
+    <!-- Harbor Master XP -->
+    <div class="flex items-center gap-2.5 pl-2 border-l border-[var(--border)]">
+      <div class="text-right">
+        <div class="text-xs font-bold flex items-center gap-1.5 justify-end">
+          <span id="rankLabel">Lv 5 · Harbor Master</span>
+          <span id="xpValue" class="font-mono text-[var(--primary)]">420 XP</span>
+        </div>
+        <div class="w-28 h-2 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden mt-1">
+          <div id="xpBar" class="h-full bg-[var(--primary)] transition-all duration-300" style="width: 20%;"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- WEATHER / STORM ALERT BANNER -->
+  <div id="stormBanner" class="hidden bg-[var(--card)] border-2 border-[var(--error)] rounded-2xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 text-xs">
+      <span class="text-base">⛈️</span>
+      <span class="font-bold text-[var(--error)]">SQUALL WARNING:</span>
+      <span id="stormText" class="text-[var(--foreground)]"></span>
+    </div>
+    <button id="btnFocusStorm" class="px-3 py-1 text-xs rounded-lg bg-[var(--error)] text-white font-semibold">
+      Open Logbook &amp; Fix
+    </button>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-0">
+
+    <!-- LEFT: 2.5D ILLUSTRATED HARBOR CANVAS / MANIFEST -->
+    <section class="lg:col-span-8 bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl overflow-hidden flex flex-col relative min-h-[490px]">
+      <div id="canvasWrap" class="relative flex-1 min-h-[490px]">
+        <canvas id="harborCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+        <!-- Cozy Floating Legend -->
+        <div class="absolute top-3 left-3 pointer-events-none flex flex-wrap gap-1.5 text-xs">
+          <span class="px-2.5 py-1 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] shadow-sm">
+            🚚 Trucks = <code class="font-mono">depends</code>
+          </span>
+          <span class="px-2.5 py-1 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] shadow-sm">
+            💨 Smoke = healthy · ⛈️ Storm = errors
+          </span>
+        </div>
+
+        <!-- Floating XP Toasts -->
+        <div id="toastLayer" class="absolute top-3 right-3 pointer-events-none flex flex-col items-end gap-1"></div>
+
+        <!-- Cartoon Radial Harbor Wheel -->
+        <div id="radialMenu" class="hidden absolute z-30 pointer-events-none" style="width: 214px; height: 214px; margin-left: -107px; margin-top: -107px;">
+          <div class="relative w-full h-full">
+            <div id="radialCenter" class="absolute inset-12 rounded-full border-2 border-[var(--primary)] bg-[var(--card)] flex items-center justify-center text-xs font-mono font-bold text-center px-1 shadow-xl pointer-events-auto">
+              building
+            </div>
+            <button data-radial="logs" class="pointer-events-auto absolute left-1/2 -translate-x-1/2 top-0 px-3 py-1.5 rounded-full bg-[var(--card)] border-2 border-[var(--border)] hover:border-[var(--primary)] text-xs font-bold shadow-md transition">
+              📋 Logs
+            </button>
+            <button data-radial="probe" class="pointer-events-auto absolute right-0 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-full bg-[var(--card)] border-2 border-[var(--border)] hover:border-[var(--success)] text-xs font-bold shadow-md transition">
+              🔦 Hail
+            </button>
+            <button data-radial="restart" class="pointer-events-auto absolute left-1/2 -translate-x-1/2 bottom-0 px-3 py-1.5 rounded-full bg-[var(--card)] border-2 border-[var(--border)] hover:border-[var(--warning)] text-xs font-bold shadow-md transition">
+              🔔 Reboot
+            </button>
+            <button data-radial="toggle" class="pointer-events-auto absolute left-0 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-full bg-[var(--card)] border-2 border-[var(--border)] hover:border-[var(--error)] text-xs font-bold shadow-md transition">
+              ⚓ Dock
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Harbor Manifest Table View -->
+      <div id="manifestWrap" class="hidden flex-1 overflow-auto p-3.5">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b-2 border-[var(--border)] text-[var(--muted-foreground)]">
+              <th class="py-2 px-2">Building / Container</th>
+              <th class="py-2 px-2">Landmark</th>
+              <th class="py-2 px-2">Status</th>
+              <th class="py-2 px-2">Load (CPU / RAM)</th>
+              <th class="py-2 px-2">Harbor Endpoint</th>
+              <th class="py-2 px-2 text-right">Controls</th>
+            </tr>
+          </thead>
+          <tbody id="manifestBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RIGHT: HARBOR LOGBOOK & CLIPBOARD INSPECTOR -->
+    <aside class="lg:col-span-4 bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-3.5 flex flex-col gap-3 min-w-0">
+      <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span id="selEmoji" class="text-lg">🏦</span>
+            <h2 id="selName" class="text-sm font-bold truncate font-mono">finance</h2>
+            <span id="selLandmark" class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]">Vault Bank</span>
+          </div>
+          <p id="selImage" class="text-xs text-[var(--muted-foreground)] font-mono mt-0.5 truncate">tw/finance:20261212 · net: dev</p>
+        </div>
+        <span id="selProbeBadge" class="text-xs px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono shrink-0">
+          200 OK · 14ms
+        </span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-xs">
+        <div class="p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">Activity</div>
+          <div id="selCpu" class="font-mono font-bold text-sm mt-0.5">1.8%</div>
+        </div>
+        <div class="p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">Storage</div>
+          <div id="selMem" class="font-mono font-bold text-sm mt-0.5">112/256M</div>
+        </div>
+        <div class="p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">Shift</div>
+          <div id="selUptime" class="font-mono font-bold text-sm mt-0.5">Up 14d</div>
+        </div>
+      </div>
+
+      <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+        <div class="flex items-center justify-between text-xs gap-2">
+          <span class="font-semibold text-[var(--muted-foreground)]">Harbor Controls</span>
+          <span id="selPortLink" class="font-mono text-[var(--link)] truncate">http://192.168.50.3:9001</span>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button id="actRestart" class="flex-1 min-w-[82px] px-2.5 py-1.5 rounded-lg border-2 border-[var(--border)] hover:border-[var(--warning)] text-xs font-semibold transition">
+            🔔 Reboot
+          </button>
+          <button id="actProbe" class="flex-1 min-w-[82px] px-2.5 py-1.5 rounded-lg border-2 border-[var(--border)] hover:border-[var(--success)] text-xs font-semibold transition">
+            🔦 Hail App
+          </button>
+          <button id="actPower" class="flex-1 min-w-[82px] px-2.5 py-1.5 rounded-lg border-2 border-[var(--border)] hover:border-[var(--error)] text-xs font-semibold transition">
+            ⚓ Dry Dock
+          </button>
+        </div>
+
+        <div id="guardedWrap" class="hidden pt-1.5 border-t border-[var(--border)] space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-[var(--warning)] font-bold">🛡️ Main Water Tower Valve</span>
+            <span class="text-[var(--muted-foreground)]">Hold 1.2s to shut off</span>
+          </div>
+          <button id="btnHoldGuard" class="relative w-full py-2 px-3 rounded-lg border-2 border-[var(--warning)] text-xs font-bold overflow-hidden text-center select-none">
+            <span id="holdProgress" class="absolute inset-y-0 left-0 bg-[var(--error)] opacity-30 w-0 transition-none"></span>
+            <span class="relative z-10">HOLD VALVE TO SHUT DOWN</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 flex flex-col min-h-[200px] border border-[var(--border)] rounded-xl overflow-hidden bg-[var(--background)]">
+        <div class="px-2.5 py-2 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-1.5 bg-[var(--card)]">
+          <span class="text-xs font-bold">📋 Harbor Logbook</span>
+          <div class="flex items-center gap-1">
+            <button data-lvl="ALL" class="lvl-btn px-2 py-0.5 text-xs rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">ALL</button>
+            <button data-lvl="ERR" class="lvl-btn px-2 py-0.5 text-xs rounded-md border border-[var(--border)] text-[var(--muted-foreground)]">ERR</button>
+            <button data-lvl="WARN" class="lvl-btn px-2 py-0.5 text-xs rounded-md border border-[var(--border)] text-[var(--muted-foreground)]">WARN</button>
+          </div>
+        </div>
+        <div class="flex-1 flex min-h-0 relative">
+          <div id="logLines" class="flex-1 p-2.5 font-mono text-xs space-y-1 overflow-y-auto max-h-[250px]"></div>
+          <div id="heatStrip" title="Log Weather Strip" class="w-2.5 border-l border-[var(--border)] bg-[var(--card)] flex flex-col justify-start p-0.5 gap-0.5"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- BOTTOM TOWN BULLETIN & QUESTS -->
+  <footer class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="flex flex-wrap items-center gap-2.5">
+      <span class="font-bold text-[var(--primary)]">HARBOR QUESTS:</span>
+      <span id="questRollCall" class="px-2.5 py-0.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+        Lighthouse Check: Hail 3 Buildings (1/3) · +30 XP
+      </span>
+      <span id="questGhost" class="px-2.5 py-0.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+        Tugboat Duty: Inspect Dry Dock (0/1) · +30 XP
+      </span>
+    </div>
+    <div id="captainsLog" class="text-[var(--muted-foreground)] font-mono truncate">
+      Harbor Log: Calm seas in Port NUC-01 · 5 active landmarks, 1 tugboat moored
+    </div>
+  </footer>
+
+  <script>
+    // ---------- Cozy Harbor Web Audio ----------
+    let soundOn = false;
+    let audioCtx = null;
+    function chime(freq = 540, dur = 0.08, type = 'sine', vol = 0.04) {
+      if (!soundOn) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    }
+
+    // ---------- Sky Modes (Day / Sunset / Night) ----------
+    const skyModes = ['day', 'sunset', 'night'];
+    let skyIdx = 0;
+    const skyPalettes = {
+      day: {
+        label: '☀️ Day',
+        seaTop: '#38bdf8', seaMid: '#0ea5e9', seaBot: '#0369a1',
+        cliff: '#b47b48', cliffShade: '#8b5a2b',
+        sand: '#fde68a', grass: '#7dd87d', grassHi: '#9be79b',
+        road: '#d6d3d1', roadEdge: '#a8a29e',
+        windowLit: '#fef08a', glowAlpha: 0.15, nightTint: 0
+      },
+      sunset: {
+        label: '🌅 Sunset',
+        seaTop: '#fb923c', seaMid: '#0284c7', seaBot: '#1e3a8a',
+        cliff: '#9a5b3c', cliffShade: '#6c3b28',
+        sand: '#fcd34d', grass: '#65a30d', grassHi: '#84cc16',
+        road: '#cbd5e1', roadEdge: '#94a3b8',
+        windowLit: '#fde047', glowAlpha: 0.45, nightTint: 0.12
+      },
+      night: {
+        label: '🌙 Night',
+        seaTop: '#0f2942', seaMid: '#0b2239', seaBot: '#071424',
+        cliff: '#5c4033', cliffShade: '#3d281f',
+        sand: '#94835b', grass: '#2d6a4f', grassHi: '#40916c',
+        road: '#64748b', roadEdge: '#475569',
+        windowLit: '#facc15', glowAlpha: 0.85, nightTint: 0.35
+      }
+    };
+
+    // ---------- Harbor Buildings ----------
+    const buildings = [
+      {
+        id: 'mariadb', name: 'mariadb', kind: 'water-tower', landmark: 'Water Tower', emoji: '🚰',
+        protected: true, image: 'mariadb:11.4', state: 'running', uptime: 'Up 29d',
+        cpu: 3.4, memPct: 62, memText: '318/512M', port: 3306, url: null, depends: [],
+        x: 0.25, y: 0.43, rx: 0, ry: 0,
+        probe: { ok: true, label: 'Valve 3306 OK' }, bubble: null,
+        logs: [
+          { lvl: 'INFO', ts: '18:10:02', msg: 'Main reservoir steady · InnoDB buffer ready' },
+          { lvl: 'INFO', ts: '18:14:19', msg: 'Pipe pressure nominal for finance & habits' }
+        ]
+      },
+      {
+        id: 'bob', name: 'bob', kind: 'lighthouse', landmark: 'Lighthouse', emoji: '🗼',
+        protected: false, image: 'tw/bob:20261212', state: 'running', uptime: 'Up 14d',
+        cpu: 1.2, memPct: 36, memText: '46/128M', port: 9003, url: 'http://192.168.50.3:9003', depends: ['mariadb'],
+        x: 0.50, y: 0.27, rx: 0, ry: 0,
+        probe: { ok: true, label: '200 OK · 9ms' }, bubble: null,
+        logs: [
+          { lvl: 'INFO', ts: '18:12:01', msg: 'Harbor beacon active · 2 Portainer endpoints' },
+          { lvl: 'INFO', ts: '18:15:30', msg: 'GET /api/infra/apps -> 200 (11ms)' }
+        ]
+      },
+      {
+        id: 'finance', name: 'finance', kind: 'bank', landmark: 'Vault Bank', emoji: '🏦',
+        protected: false, image: 'tw/finance:20261212', state: 'running', uptime: 'Up 14d',
+        cpu: 1.8, memPct: 44, memText: '112/256M', port: 9001, url: 'http://192.168.50.3:9001', depends: ['mariadb'],
+        x: 0.49, y: 0.62, rx: 0, ry: 0,
+        probe: { ok: true, label: '200 OK · 14ms' }, bubble: null,
+        logs: [
+          { lvl: 'INFO', ts: '18:08:12', msg: 'Vault ledger open (personal_auditor_v2)' },
+          { lvl: 'WARN', ts: '18:16:04', msg: 'Slow ledger summary 142ms' },
+          { lvl: 'INFO', ts: '18:19:50', msg: 'GET /api/dashboard -> 200 (14ms)' }
+        ]
+      },
+      {
+        id: 'habits', name: 'habits', kind: 'clocktower', landmark: 'Clocktower', emoji: '🕰️',
+        protected: false, image: 'tw/habits:20261212', state: 'running', uptime: 'Up 6d',
+        cpu: 0.9, memPct: 28, memText: '36/128M', port: 9004, url: 'http://192.168.50.3:9004', depends: ['mariadb', 'bob'],
+        x: 0.72, y: 0.45, rx: 0, ry: 0,
+        probe: { ok: true, label: '200 OK · 11ms' }, bubble: null,
+        logs: [
+          { lvl: 'INFO', ts: '18:02:11', msg: 'Town clock chiming on :9004' },
+          { lvl: 'INFO', ts: '18:18:09', msg: 'POST /api/checkins -> 201 (6ms)' }
+        ]
+      },
+      {
+        id: 'gitlab-runner', name: 'gitlab-runner', kind: 'crane', landmark: 'Cargo Crane', emoji: '🏗️',
+        protected: false, image: 'gitlab/gitlab-runner:alpine', state: 'running', uptime: 'Up 29d',
+        cpu: 4.1, memPct: 49, memText: '125/256M', port: null, url: null, depends: ['bob'],
+        x: 0.25, y: 0.67, rx: 0, ry: 0,
+        probe: { ok: true, label: 'Crane Ready' }, bubble: null,
+        logs: [
+          { lvl: 'INFO', ts: '17:45:00', msg: 'Unloaded tw/finance build in 24s' },
+          { lvl: 'INFO', ts: '18:19:00', msg: 'Waiting at quay for next GitLab shipment' }
+        ]
+      },
+      {
+        id: 'backup-sync', name: 'backup-sync', kind: 'tugboat', landmark: 'Dry Dock Boat', emoji: '🛥️',
+        protected: false, image: 'tw/backup-sync:20261130', state: 'exited', uptime: 'Exited (0) 9d',
+        cpu: 0, memPct: 0, memText: '0/128M', port: null, url: null, depends: [],
+        x: 0.83, y: 0.80, rx: 0, ry: 0,
+        probe: { ok: false, label: 'Moored (Zzz)' }, bubble: null,
+        logs: [
+          { lvl: 'INFO', ts: '9d ago', msg: 'Cargo synced cleanly to NAS' },
+          { lvl: 'WARN', ts: '9d ago', msg: 'Tugboat moored in dry dock (code 0)' }
+        ]
+      }
+    ];
+
+    // Scenery props (normalized to island)
+    const sceneryTrees = [
+      { x: 0.16, y: 0.28, s: 1.0, type: 'pine' },
+      { x: 0.19, y: 0.31, s: 0.78, type: 'bush' },
+      { x: 0.37, y: 0.22, s: 0.9, type: 'round' },
+      { x: 0.63, y: 0.26, s: 0.85, type: 'pine' },
+      { x: 0.67, y: 0.29, s: 0.72, type: 'round' },
+      { x: 0.36, y: 0.75, s: 0.9, type: 'bush' },
+      { x: 0.62, y: 0.69, s: 0.95, type: 'round' },
+      { x: 0.16, y: 0.54, s: 0.8, type: 'round' },
+    ];
+
+    let selectedId = 'finance';
+    let logFilter = 'ALL';
+    let xp = 420;
+    let hailedApps = new Set(['finance']);
+    let tugInspected = false;
+    let lighthouseSweep = null;
+    let activeStormId = null;
+    let smokePuffs = [];
+    let raindrops = [];
+    let trucks = [];
+    let seagulls = [
+      { x: 0.15, y: 0.14, speed: 0.00018, phase: 0 },
+      { x: 0.76, y: 0.18, speed: 0.00014, phase: 2.1 }
+    ];
+    let dragging = null;
+    let dragOff = { x: 0, y: 0 };
+    let radialTarget = null;
+
+    function syncTrucks() {
+      const truckColors = { bob: '#ef4444', finance: '#10b981', habits: '#f97316', 'gitlab-runner': '#eab308' };
+      trucks = [];
+      for (const b of buildings) {
+        for (const depId of b.depends) {
+          trucks.push({
+            from: depId, to: b.id,
+            t: Math.random(), speed: 0.0024 + Math.random() * 0.0014,
+            color: truckColors[b.id] || '#38bdf8'
+          });
+        }
+      }
+    }
+    syncTrucks();
+
+    // ---------- Canvas & Theme ----------
+    const canvas = document.getElementById('harborCanvas');
+    const ctx = canvas.getContext('2d');
+    let cw = 840, ch = 500, dpr = 1;
+    const INK = '#1e293b';
+
+    function getTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        fg: get('--foreground', '#f1f5f9'),
+        muted: get('--muted-foreground', '#94a3b8'),
+        primary: get('--primary', '#38bdf8'),
+        success: get('--success', '#22c55e'),
+        warning: get('--warning', '#f59e0b'),
+        error: get('--error', '#ef4444'),
+      };
+    }
+
+    function resizeCanvas() {
+      const r = canvas.parentElement.getBoundingClientRect();
+      dpr = window.devicePixelRatio || 1;
+      cw = Math.max(320, r.width);
+      ch = Math.max(490, r.height);
+      canvas.width = cw * dpr;
+      canvas.height = ch * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      for (const b of buildings) {
+        b.rx = b.x * cw;
+        b.ry = b.y * ch;
+      }
+    }
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('themechange', () => drawHarbor(performance.now()));
+
+    // ---------- Gamification ----------
+    function awardXp(pts, reason) {
+      xp += pts;
+      const lvl = Math.floor(xp / 100) + 1;
+      document.getElementById('xpValue').textContent = `${xp} XP`;
+      document.getElementById('rankLabel').textContent = `Lv ${lvl} · Harbor Master`;
+      document.getElementById('xpBar').style.width = `${xp % 100}%`;
+
+      const layer = document.getElementById('toastLayer');
+      const toast = document.createElement('div');
+      toast.className = 'xp-toast px-3 py-1 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] border border-[var(--border)] text-xs font-mono font-bold shadow-md';
+      toast.textContent = `+${pts} XP · ${reason}`;
+      layer.appendChild(toast);
+      setTimeout(() => toast.remove(), 2000);
+      chime(784, 0.09, 'triangle', 0.05);
+    }
+
+    function updateQuests() {
+      const cnt = Math.min(3, hailedApps.size);
+      document.getElementById('questRollCall').textContent =
+        cnt >= 3 ? 'Lighthouse Check: Complete! ✓' : `Lighthouse Check: Hail 3 Buildings (${cnt}/3) · +30 XP`;
+      document.getElementById('questGhost').textContent =
+        tugInspected ? 'Tugboat Duty: Complete! ✓' : 'Tugboat Duty: Inspect Dry Dock (0/1) · +30 XP';
+    }
+
+    function setBulletin(txt) {
+      document.getElementById('captainsLog').textContent = `Harbor Log: ${txt}`;
+    }
+
+    // ---------- Inspector & Manifest ----------
+    function renderInspector() {
+      const b = buildings.find(x => x.id === selectedId) || buildings[0];
+      document.getElementById('selEmoji').textContent = b.emoji;
+      document.getElementById('selName').textContent = b.name;
+      document.getElementById('selLandmark').textContent = b.landmark;
+      document.getElementById('selImage').textContent = `${b.image} · net: dev`;
+      document.getElementById('selCpu').textContent = `${b.cpu.toFixed(1)}%`;
+      document.getElementById('selMem').textContent = b.memText;
+      document.getElementById('selUptime').textContent = b.uptime;
+      document.getElementById('selProbeBadge').textContent = b.probe.label;
+      document.getElementById('selPortLink').textContent = b.url || (b.port ? `internal :${b.port}` : 'no exposed port');
+
+      document.getElementById('actPower').textContent = b.state === 'exited' ? '⛵ Launch' : '⚓ Dry Dock';
+      document.getElementById('actPower').classList.toggle('hidden', b.protected && b.state !== 'exited');
+      document.getElementById('guardedWrap').classList.toggle('hidden', !(b.protected && b.state !== 'exited'));
+
+      const logBox = document.getElementById('logLines');
+      const strip = document.getElementById('heatStrip');
+      logBox.innerHTML = '';
+      strip.innerHTML = '';
+      const t = getTheme();
+
+      const filtered = b.logs.filter(l => logFilter === 'ALL' || l.lvl === logFilter);
+      for (const line of filtered) {
+        const div = document.createElement('div');
+        div.className = 'leading-relaxed break-words';
+        const col = line.lvl === 'ERR' ? 'text-[var(--error)] font-bold'
+          : line.lvl === 'WARN' ? 'text-[var(--warning)] font-semibold'
+          : 'text-[var(--muted-foreground)]';
+        div.innerHTML = `<span class="text-[var(--muted-foreground)]">[${line.ts}]</span> <span class="${col}">${line.lvl}</span> <span>${line.msg}</span>`;
+        logBox.appendChild(div);
+      }
+      for (const line of b.logs) {
+        const tick = document.createElement('div');
+        tick.className = 'w-full h-2 rounded-sm';
+        tick.style.background = line.lvl === 'ERR' ? t.error : line.lvl === 'WARN' ? t.warning : 'transparent';
+        strip.appendChild(tick);
+      }
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function renderManifest() {
+      const tbody = document.getElementById('manifestBody');
+      tbody.innerHTML = '';
+      for (const b of buildings) {
+        const tr = document.createElement('tr');
+        tr.className = 'border-b border-[var(--border)] hover:bg-[var(--background)] cursor-pointer';
+        if (b.id === selectedId) tr.classList.add('bg-[var(--background)]');
+        const dot = b.state === 'error' ? 'var(--error)' : b.state === 'exited' ? 'var(--muted-foreground)' : 'var(--success)';
+        tr.innerHTML = `
+          <td class="py-2 px-2 font-mono font-bold">${b.emoji} ${b.name}</td>
+          <td class="py-2 px-2 text-[var(--muted-foreground)]">${b.landmark}</td>
+          <td class="py-2 px-2"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:${dot}"></span>${b.state}</span></td>
+          <td class="py-2 px-2 font-mono">${b.cpu.toFixed(1)}% · ${b.memText}</td>
+          <td class="py-2 px-2 font-mono text-[var(--link)]">${b.url || b.probe.label}</td>
+          <td class="py-2 px-2 text-right space-x-1">
+            <button data-m="reboot" class="px-2 py-0.5 rounded-md border border-[var(--border)]">Reboot</button>
+            <button data-m="hail" class="px-2 py-0.5 rounded-md border border-[var(--border)]">Hail</button>
+          </td>`;
+        tr.onclick = (e) => {
+          selectedId = b.id;
+          if (e.target.dataset.m === 'reboot') rebootBuilding(b);
+          else if (e.target.dataset.m === 'hail') hailBuilding(b);
+          renderInspector();
+          renderManifest();
+        };
+        tbody.appendChild(tr);
+      }
+    }
+
+    // ---------- Operations ----------
+    function hailBuilding(b) {
+      if (b.state === 'exited') {
+        b.probe = { ok: false, label: 'Moored (Zzz)' };
+        b.bubble = { text: 'Zzz...', until: performance.now() + 1800, ok: false };
+        return;
+      }
+      if (b.state === 'error') {
+        b.probe = { ok: false, label: '502 Storm!' };
+        b.bubble = { text: '502 Rain!', until: performance.now() + 2000, ok: false };
+        chime(210, 0.12, 'sawtooth');
+        return;
+      }
+      const ms = Math.floor(7 + Math.random() * 14);
+      b.probe = { ok: true, label: b.url ? `200 OK · ${ms}ms` : `Steady · ${ms}ms` };
+      b.bubble = { text: b.url ? `200 OK · ${ms}ms` : 'All Good!', until: performance.now() + 2400, ok: true };
+      if (b.url && !hailedApps.has(b.id)) {
+        hailedApps.add(b.id);
+        awardXp(10, `Hailed ${b.name}`);
+        if (hailedApps.size === 3) awardXp(30, 'Quest: Lighthouse Check');
+        updateQuests();
+      } else {
+        chime(660, 0.06);
+      }
+      setBulletin(`Hailed ${b.name} → ${b.probe.label}`);
+      renderInspector();
+      renderManifest();
+    }
+
+    function rebootBuilding(b) {
+      const wasStorm = b.state === 'error' || b.state === 'exited';
+      b.state = 'running';
+      b.uptime = 'Up 2s';
+      b.cpu = 2.2;
+      b.logs.push({ lvl: 'INFO', ts: 'now', msg: `${b.landmark} (${b.name}) back online in sunny harbor!` });
+      if (b.id === activeStormId) {
+        activeStormId = null;
+        document.getElementById('stormBanner').classList.add('hidden');
+        awardXp(40, `Cleared Storm on ${b.name}`);
+      } else if (wasStorm) {
+        awardXp(20, `Launched ${b.name}`);
+      } else {
+        chime(523, 0.08);
+      }
+      hailBuilding(b);
+      setBulletin(`Rebooted ${b.name}`);
+      renderInspector();
+      renderManifest();
+    }
+
+    function dockBuilding(b) {
+      b.state = 'exited';
+      b.cpu = 0;
+      b.uptime = 'Exited (0) just now';
+      b.probe = { ok: false, label: 'Moored' };
+      b.logs.push({ lvl: 'WARN', ts: 'now', msg: `${b.name} shut down & moored.` });
+      const deps = buildings.filter(o => o.depends.includes(b.id) && o.state === 'running');
+      if (deps.length > 0) {
+        activeStormId = b.id;
+        document.getElementById('stormBanner').classList.remove('hidden');
+        document.getElementById('stormText').textContent =
+          `Water supply off! ${b.name} stopped while ${deps.map(d => d.name).join(', ')} need it.`;
+        chime(190, 0.16, 'sawtooth');
+      }
+      setBulletin(`Moored ${b.name}`);
+      renderInspector();
+      renderManifest();
+    }
+
+    // ---------- High-Craft 2.5D Vector Primitives ----------
+    function inkFill(fill, lw = 2.4) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = lw;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+    }
+
+    // Draw an extruded 2.5D isometric-ish box (front face + shadowed right side + roof lip optional)
+    function drawBox25D(cx, cy, w, h, d, frontCol, sideCol, topCol = null) {
+      // Right shadowed side
+      ctx.beginPath();
+      ctx.moveTo(cx + w / 2, cy - h);
+      ctx.lineTo(cx + w / 2 + d, cy - h - d * 0.55);
+      ctx.lineTo(cx + w / 2 + d, cy - d * 0.55);
+      ctx.lineTo(cx + w / 2, cy);
+      ctx.closePath();
+      inkFill(sideCol, 2.4);
+
+      // Top face if flat-roofed
+      if (topCol) {
+        ctx.beginPath();
+        ctx.moveTo(cx - w / 2, cy - h);
+        ctx.lineTo(cx - w / 2 + d, cy - h - d * 0.55);
+        ctx.lineTo(cx + w / 2 + d, cy - h - d * 0.55);
+        ctx.lineTo(cx + w / 2, cy - h);
+        ctx.closePath();
+        inkFill(topCol, 2.4);
+      }
+
+      // Front lit face
+      ctx.beginPath();
+      ctx.rect(cx - w / 2, cy - h, w, h);
+      inkFill(frontCol, 2.4);
+    }
+
+    function drawWindowGlow(x, y, w, h, lit, sky, arched = false) {
+      ctx.beginPath();
+      if (arched) ctx.roundRect(x, y, w, h, [w / 2, w / 2, 1, 1]);
+      else ctx.roundRect(x, y, w, h, 2);
+      inkFill(lit ? sky.windowLit : '#475569', 1.6);
+
+      if (lit && sky.glowAlpha > 0.25) {
+        ctx.save();
+        ctx.globalAlpha = sky.glowAlpha * 0.35;
+        ctx.fillStyle = sky.windowLit;
+        ctx.beginPath();
+        ctx.arc(x + w / 2, y + h / 2, w * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      // Mullion cross
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w / 2, y + h);
+      ctx.moveTo(x, y + h * 0.55); ctx.lineTo(x + w, y + h * 0.55);
+      ctx.stroke();
+    }
+
+    function drawTree(px, py, s, type, now) {
+      const sway = Math.sin(now * 0.002 + px) * 1.4;
+      // Ground shadow
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(px + 3, py + 2, 13 * s, 5 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (type === 'bush') {
+        ctx.beginPath();
+        ctx.arc(px - 6 * s, py - 4 * s, 8 * s, 0, Math.PI * 2);
+        ctx.arc(px + 6 * s, py - 3 * s, 7 * s, 0, Math.PI * 2);
+        ctx.arc(px, py - 8 * s, 9 * s, 0, Math.PI * 2);
+        inkFill('#22c55e', 2);
+        return;
+      }
+
+      // Trunk
+      ctx.beginPath();
+      ctx.roundRect(px - 3 * s, py - 12 * s, 6 * s, 14 * s, 2);
+      inkFill('#92400e', 2);
+
+      if (type === 'pine') {
+        for (let tier = 0; tier < 2; tier++) {
+          const ty = py - (10 + tier * 10) * s;
+          const tw = (15 - tier * 3.5) * s;
+          ctx.beginPath();
+          ctx.moveTo(px - tw, ty);
+          ctx.lineTo(px + sway, ty - 17 * s);
+          ctx.lineTo(px + tw, ty);
+          ctx.closePath();
+          inkFill(tier === 0 ? '#15803d' : '#16a34a', 2.2);
+        }
+      } else {
+        ctx.beginPath();
+        ctx.arc(px + sway * 0.6, py - 20 * s, 13 * s, 0, Math.PI * 2);
+        inkFill('#16a34a', 2.2);
+        // Cel-shaded leaf highlight
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.arc(px - 4 * s + sway * 0.6, py - 24 * s, 6 * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // ---------- 1. MARIADB: 2.5D Water & Fuel Tower ----------
+    function drawWaterTower(b, sky, now) {
+      const x = b.rx, y = b.ry + 18;
+      // Stone pad
+      ctx.beginPath();
+      ctx.ellipse(x, y + 2, 27, 10, 0, 0, Math.PI * 2);
+      inkFill('#cbd5e1', 2.2);
+
+      // Cross-braced stilts
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(x - 16, y - 20); ctx.lineTo(x - 20, y + 2);
+      ctx.moveTo(x + 16, y - 20); ctx.lineTo(x + 20, y + 2);
+      ctx.moveTo(x - 17, y - 14); ctx.lineTo(x + 18, y - 2);
+      ctx.moveTo(x + 17, y - 14); ctx.lineTo(x - 18, y - 2);
+      ctx.stroke();
+
+      // Cylindrical Tank (with specular highlight + shaded right)
+      ctx.beginPath();
+      ctx.roundRect(x - 24, y - 54, 48, 36, 9);
+      inkFill('#e2e8f0', 2.5);
+      // Right cylinder shadow band
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x - 24, y - 54, 48, 36, 9);
+      ctx.clip();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(x + 6, y - 54, 20, 36);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x - 19, y - 54, 6, 36);
+      ctx.restore();
+      ctx.beginPath();
+      ctx.roundRect(x - 24, y - 54, 48, 36, 9);
+      ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
+
+      // Sloshing Cyan Liquid Sight-Glass
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x - 16, y - 48, 32, 22, 6);
+      ctx.clip();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(x - 16, y - 48, 32, 22);
+      if (b.state !== 'exited') {
+        const fillH = Math.max(6, (b.memPct / 100) * 20);
+        const wave = Math.sin(now * 0.005) * 2.2;
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.moveTo(x - 16, y - 26);
+        ctx.lineTo(x - 16, y - 26 - fillH + wave);
+        ctx.quadraticCurveTo(x, y - 26 - fillH - wave, x + 16, y - 26 - fillH + wave);
+        ctx.lineTo(x + 16, y - 26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(x - 14, y - 26 - fillH + 2, 10, fillH);
+      }
+      ctx.restore();
+      ctx.beginPath();
+      ctx.roundRect(x - 16, y - 48, 32, 22, 6);
+      ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+
+      // Red Safety Valve Wheel on right side
+      ctx.beginPath();
+      ctx.arc(x + 25, y - 36, 7, 0, Math.PI * 2);
+      inkFill('#ef4444', 2);
+      ctx.beginPath();
+      ctx.moveTo(x + 20, y - 36); ctx.lineTo(x + 30, y - 36);
+      ctx.moveTo(x + 25, y - 41); ctx.lineTo(x + 25, y - 31);
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+
+      // Peaked Striped Cap Roof
+      ctx.beginPath();
+      ctx.moveTo(x - 28, y - 52);
+      ctx.lineTo(x, y - 72);
+      ctx.lineTo(x + 28, y - 52);
+      ctx.closePath();
+      inkFill('#0ea5e9', 2.5);
+      // Roof highlight triangle
+      ctx.beginPath();
+      ctx.moveTo(x - 20, y - 54);
+      ctx.lineTo(x, y - 69);
+      ctx.lineTo(x - 2, y - 54);
+      ctx.closePath();
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fill();
+    }
+
+    // ---------- 2. BOB: 2.5D Harbor Lighthouse + Keeper's Cottage ----------
+    function drawLighthouse(b, sky, now) {
+      const x = b.rx, y = b.ry + 18;
+      // Sweep Beam
+      if (lighthouseSweep && lighthouseSweep.active) {
+        ctx.save();
+        ctx.translate(x - 4, y - 62);
+        ctx.rotate(lighthouseSweep.angle);
+        const grad = ctx.createLinearGradient(0, 0, 340, 0);
+        grad.addColorStop(0, 'rgba(253, 224, 71, 0.72)');
+        grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(350, -52);
+        ctx.lineTo(350, 52);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      } else if (sky.glowAlpha > 0.3 && b.state === 'running') {
+        // Gentle idle night rotation!
+        const ang = (now * 0.0008) % (Math.PI * 2);
+        ctx.save();
+        ctx.translate(x - 4, y - 62);
+        ctx.rotate(ang);
+        const grad = ctx.createLinearGradient(0, 0, 180, 0);
+        grad.addColorStop(0, 'rgba(253, 224, 71, 0.42)');
+        grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(180, -26); ctx.lineTo(180, 26); ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Keeper's Cottage attached to right
+      drawBox25D(x + 17, y, 22, 18, 9, '#fef3c7', '#e2c992');
+      // Cottage roof
+      ctx.beginPath();
+      ctx.moveTo(x + 4, y - 18);
+      ctx.lineTo(x + 17, y - 28);
+      ctx.lineTo(x + 30, y - 18);
+      ctx.lineTo(x + 38, y - 23);
+      ctx.lineTo(x + 26, y - 32);
+      ctx.lineTo(x + 17, y - 28);
+      ctx.closePath();
+      inkFill('#dc2626', 2.2);
+      drawWindowGlow(x + 12, y - 12, 9, 8, b.state === 'running', sky);
+
+      // Tapered Lighthouse Tower (left of cottage)
+      const tx = x - 4;
+      ctx.beginPath();
+      ctx.moveTo(tx - 15, y + 2);
+      ctx.lineTo(tx - 9, y - 52);
+      ctx.lineTo(tx + 9, y - 52);
+      ctx.lineTo(tx + 15, y + 2);
+      ctx.closePath();
+      inkFill('#f8fafc', 2.5);
+
+      // Red spiral/horizontal stripes clipped to tower
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(tx - 15, y + 2);
+      ctx.lineTo(tx - 9, y - 52);
+      ctx.lineTo(tx + 9, y - 52);
+      ctx.lineTo(tx + 15, y + 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(tx - 16, y - 16, 32, 10);
+      ctx.fillRect(tx - 16, y - 40, 32, 10);
+      // Cylinder right-edge shade
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+      ctx.fillRect(tx + 3, y - 54, 15, 58);
+      ctx.restore();
+      ctx.beginPath();
+      ctx.moveTo(tx - 15, y + 2);
+      ctx.lineTo(tx - 9, y - 52);
+      ctx.lineTo(tx + 9, y - 52);
+      ctx.lineTo(tx + 15, y + 2);
+      ctx.closePath();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
+
+      // Gallery Balcony
+      ctx.beginPath();
+      ctx.roundRect(tx - 13, y - 56, 26, 5, 2);
+      inkFill('#334155', 2);
+
+      // Lantern Glass Dome
+      ctx.beginPath();
+      ctx.roundRect(tx - 9, y - 68, 18, 12, 3);
+      inkFill(b.state === 'running' ? '#fde047' : '#94a3b8', 2.2);
+
+      // Cap
+      ctx.beginPath();
+      ctx.moveTo(tx - 12, y - 68);
+      ctx.lineTo(tx, y - 80);
+      ctx.lineTo(tx + 12, y - 68);
+      ctx.closePath();
+      inkFill('#dc2626', 2.4);
+    }
+
+    // ---------- 3. FINANCE: 2.5D Grand Vault Bank ----------
+    function drawVaultBank(b, sky, now) {
+      const x = b.rx, y = b.ry + 18;
+      // Stone steps
+      drawBox25D(x - 2, y + 2, 54, 6, 12, '#e2e8f0', '#94a3b8');
+      // Main 2.5D Body
+      drawBox25D(x - 2, y - 4, 48, 30, 12, '#fef9c3', '#e5d48b');
+
+      // Fluted Columns
+      for (const cx of [-20, -10, 6, 16]) {
+        ctx.beginPath();
+        ctx.rect(x + cx - 2, y - 32, 5, 28);
+        inkFill('#ffffff', 1.8);
+      }
+
+      // Grand Vault Door + Warm Teller Windows
+      drawWindowGlow(x - 8, y - 22, 12, 18, b.state === 'running', sky, true);
+
+      // Copper-Green Isometric Roof (front gable + right slope!)
+      // Right roof slope
+      ctx.beginPath();
+      ctx.moveTo(x - 2, y - 50);
+      ctx.lineTo(x + 12, y - 57);
+      ctx.lineTo(x + 36, y - 40);
+      ctx.lineTo(x + 24, y - 34);
+      ctx.closePath();
+      inkFill('#059669', 2.4);
+
+      // Front pediment
+      ctx.beginPath();
+      ctx.moveTo(x - 29, y - 34);
+      ctx.lineTo(x - 2, y - 52);
+      ctx.lineTo(x + 25, y - 34);
+      ctx.closePath();
+      inkFill('#10b981', 2.4);
+
+      // Spinning 3D Gold Coin Emblem
+      const coinRx = Math.max(3, Math.abs(Math.cos(now * 0.003)) * 11);
+      ctx.beginPath();
+      ctx.ellipse(x - 2, y - 64, coinRx, 11, 0, 0, Math.PI * 2);
+      inkFill('#facc15', 2.2);
+      if (coinRx > 6) {
+        ctx.fillStyle = '#92400e';
+        ctx.font = 'bold 12px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('$', x - 2, y - 63);
+      }
+    }
+
+    // ---------- 4. HABITS: 2.5D Timber Clocktower Workshop ----------
+    function drawClocktower(b, sky, now) {
+      const x = b.rx, y = b.ry + 18;
+      // Brick chimney
+      drawBox25D(x + 13, y - 34, 8, 22, 5, '#cbd5e1', '#94a3b8');
+
+      // Stone base + Timber upper
+      drawBox25D(x - 3, y, 36, 20, 11, '#e7e5e4', '#a8a29e');
+      drawBox25D(x - 3, y - 20, 36, 26, 11, '#ffedd5', '#fed7aa');
+
+      // Tudor timber beams
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(x - 21, y - 46, 36, 26);
+
+      // Steep Terracotta Roof + Side Slope
+      ctx.beginPath();
+      ctx.moveTo(x - 3, y - 66);
+      ctx.lineTo(x + 10, y - 72);
+      ctx.lineTo(x + 28, y - 52);
+      ctx.lineTo(x + 16, y - 46);
+      ctx.closePath();
+      inkFill('#c2410c', 2.4);
+
+      ctx.beginPath();
+      ctx.moveTo(x - 24, y - 46);
+      ctx.lineTo(x - 3, y - 67);
+      ctx.lineTo(x + 18, y - 46);
+      ctx.closePath();
+      inkFill('#f97316', 2.4);
+
+      // Detailed Clock Face
+      ctx.beginPath();
+      ctx.arc(x - 3, y - 33, 11.5, 0, Math.PI * 2);
+      inkFill('#ffffff', 2.2);
+      const ang = (now * 0.0022) % (Math.PI * 2);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - 3, y - 33);
+      ctx.lineTo(x - 3 + Math.cos(ang) * 7.5, y - 33 + Math.sin(ang) * 7.5);
+      ctx.moveTo(x - 3, y - 33);
+      ctx.lineTo(x - 3, y - 40);
+      ctx.stroke();
+
+      // Glowing arched workshop door + window
+      drawWindowGlow(x - 9, y - 16, 12, 16, b.state === 'running', sky, true);
+    }
+
+    // ---------- 5. GITLAB-RUNNER: 2.5D Cargo Shed & Lattice Crane ----------
+    function drawCargoCrane(b, sky, now) {
+      const x = b.rx, y = b.ry + 18;
+      // Corrugated Warehouse
+      drawBox25D(x - 4, y, 44, 24, 12, '#cbd5e1', '#94a3b8', '#eab308');
+      // Open cargo bay door
+      ctx.beginPath();
+      ctx.roundRect(x - 18, y - 18, 22, 18, 2);
+      inkFill('#334155', 2);
+      // Stacked mini crates inside
+      ctx.beginPath();
+      ctx.rect(x - 15, y - 9, 8, 8);
+      inkFill('#fb923c', 1.6);
+
+      // Crane Mast & Swinging Boom
+      const swing = Math.sin(now * 0.002) * 5;
+      ctx.beginPath();
+      ctx.rect(x + 10, y - 42, 7, 18);
+      inkFill('#facc15', 2.2);
+
+      // Boom arm
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(x + 6, y - 42);
+      ctx.lineTo(x + 34, y - 58 + swing * 0.35);
+      ctx.stroke();
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Cable & Dangling Crate
+      const crateX = x + 32 + swing * 0.45;
+      const crateY = y - 34;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(x + 34, y - 58 + swing * 0.35);
+      ctx.lineTo(crateX, crateY);
+      ctx.stroke();
+      drawBox25D(crateX, crateY + 10, 12, 10, 4, '#fb923c', '#c2410c', '#fdba74');
+    }
+
+    // ---------- 6. BACKUP-SYNC: Detailed Tugboat in Wooden Slip ----------
+    function drawTugboat(b, sky, now) {
+      const bob = Math.sin(now * 0.003) * 3;
+      const x = b.rx, y = b.ry + 8 + bob;
+
+      // Water ripple under hull
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 14, 30, 8, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Curved 2.5D Tugboat Hull
+      ctx.beginPath();
+      ctx.moveTo(x - 27, y);
+      ctx.quadraticCurveTo(x, y + 6, x + 27, y);
+      ctx.lineTo(x + 20, y + 14);
+      ctx.quadraticCurveTo(x, y + 19, x - 21, y + 14);
+      ctx.closePath();
+      inkFill(b.state === 'exited' ? '#64748b' : '#ef4444', 2.5);
+
+      // White deck trim
+      ctx.beginPath();
+      ctx.roundRect(x - 16, y - 14, 24, 15, 5);
+      inkFill('#f8fafc', 2.2);
+
+      // Cabin window
+      drawWindowGlow(x - 11, y - 10, 13, 7, b.state === 'running', sky);
+
+      // Funnel
+      ctx.beginPath();
+      ctx.roundRect(x - 2, y - 24, 8, 10, 2);
+      inkFill('#334155', 2);
+
+      // Orange life ring on hull
+      ctx.beginPath();
+      ctx.arc(x + 12, y + 6, 4.5, 0, Math.PI * 2);
+      inkFill('#f97316', 1.8);
+
+      if (b.state === 'exited') {
+        const zOff = (now * 0.025) % 16;
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 3;
+        ctx.font = 'bold 12px monospace';
+        ctx.strokeText('Zzz', x + 20, y - 16 - zOff * 0.5);
+        ctx.fillText('Zzz', x + 20, y - 16 - zOff * 0.5);
+      }
+    }
+
+    // ---------- Main Harbor Scene Renderer ----------
+    function drawHarbor(now) {
+      const t = getTheme();
+      const sky = skyPalettes[skyModes[skyIdx]];
+      ctx.clearRect(0, 0, cw, ch);
+
+      // 1. Rich Gradient Ocean
+      const sea = ctx.createLinearGradient(0, 0, 0, ch);
+      sea.addColorStop(0, sky.seaTop);
+      sea.addColorStop(0.55, sky.seaMid);
+      sea.addColorStop(1, sky.seaBot);
+      ctx.fillStyle = sea;
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Shimmering wave crests
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      for (let wy = 28; wy < ch; wy += 48) {
+        for (let wx = ((wy * 1.9 + now * 0.016) % 130) - 40; wx < cw; wx += 130) {
+          ctx.beginPath();
+          ctx.moveTo(wx, wy);
+          ctx.quadraticCurveTo(wx + 12, wy - 4, wx + 24, wy);
+          ctx.stroke();
+        }
+      }
+
+      // Bobbing Harbor Buoy (bottom left)
+      const buoyY = ch * 0.85 + Math.sin(now * 0.004) * 3;
+      ctx.beginPath();
+      ctx.ellipse(cw * 0.10, buoyY + 6, 12, 4, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cw * 0.10 - 7, buoyY + 5);
+      ctx.lineTo(cw * 0.10 - 3, buoyY - 11);
+      ctx.lineTo(cw * 0.10 + 3, buoyY - 11);
+      ctx.lineTo(cw * 0.10 + 7, buoyY + 5);
+      ctx.closePath();
+      inkFill('#ef4444', 2);
+
+      // 2. Organic Multi-Lobed Harbor Island with 2.5D Cliff Extrusion!
+      const ix = cw * 0.11, iy = ch * 0.14, iw = cw * 0.71, ih = ch * 0.71;
+
+      // Waterline foam halo
+      ctx.save();
+      const foamPulse = Math.sin(now * 0.003) * 2.5;
+      ctx.beginPath();
+      ctx.roundRect(ix - 16 - foamPulse, iy - 6, iw + 32 + foamPulse * 2, ih + 34 + foamPulse, 62);
+      ctx.fillStyle = 'rgba(255,255,255,0.30)';
+      ctx.fill();
+      ctx.restore();
+
+      // Extruded Cliff Wall Base (gives island 3D thickness!)
+      ctx.beginPath();
+      ctx.roundRect(ix - 10, iy + 14, iw + 20, ih + 12, 56);
+      inkFill(sky.cliff, 3);
+
+      // Sandy Beach Terrace
+      ctx.beginPath();
+      ctx.roundRect(ix - 10, iy - 6, iw + 20, ih + 12, 54);
+      inkFill(sky.sand, 3);
+
+      // Lush Rolling Green Meadow Top
+      ctx.beginPath();
+      ctx.roundRect(ix + 6, iy + 8, iw - 12, ih - 16, 42);
+      inkFill(sky.grass, 2.4);
+
+      // Soft cel-shaded hill highlight patch
+      ctx.fillStyle = sky.grassHi;
+      ctx.beginPath();
+      ctx.ellipse(cw * 0.42, ch * 0.36, iw * 0.28, ih * 0.18, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3. Planked Wooden Dry Dock Pier (bottom right)
+      const px = cw * 0.69, py = ch * 0.72;
+      // Pier pilings in water
+      for (const lx of [px + 10, px + 60, px + 110, px + 150]) {
+        ctx.beginPath();
+        ctx.roundRect(lx, py + 44, 8, 20, 2);
+        inkFill('#5c3a21', 2);
+      }
+      // Pier deck
+      ctx.beginPath();
+      ctx.roundRect(px, py, Math.max(155, cw * 0.22), 52, 8);
+      inkFill('#92400e', 2.6);
+      // Plank lines
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.35)';
+      ctx.lineWidth = 1.5;
+      for (let pl = px + 18; pl < px + Math.max(150, cw * 0.21); pl += 18) {
+        ctx.beginPath(); ctx.moveTo(pl, py + 2); ctx.lineTo(pl, py + 50); ctx.stroke();
+      }
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('DRY DOCK SLIP', px + 10, py + 17);
+
+      // 4. Curved Cobblestone Supply Roads (Depends Links)
+      for (const b of buildings) {
+        for (const depId of b.depends) {
+          const dep = buildings.find(x => x.id === depId);
+          if (!dep) continue;
+          const broken = dep.state !== 'running' || b.state === 'error';
+          const mx = (dep.rx + b.rx) / 2;
+          const my = (dep.ry + b.ry) / 2 + 18;
+
+          // Road outline
+          ctx.beginPath();
+          ctx.moveTo(dep.rx, dep.ry + 16);
+          ctx.quadraticCurveTo(mx, my, b.rx, b.ry + 16);
+          ctx.lineWidth = 14; ctx.lineCap = 'round';
+          ctx.strokeStyle = INK; ctx.stroke();
+
+          // Road fill
+          ctx.beginPath();
+          ctx.moveTo(dep.rx, dep.ry + 16);
+          ctx.quadraticCurveTo(mx, my, b.rx, b.ry + 16);
+          ctx.lineWidth = 9;
+          ctx.strokeStyle = broken ? t.error : sky.road;
+          ctx.stroke();
+
+          // Center dashed stripe
+          ctx.save();
+          ctx.setLineDash([5, 6]);
+          ctx.beginPath();
+          ctx.moveTo(dep.rx, dep.ry + 16);
+          ctx.quadraticCurveTo(mx, my, b.rx, b.ry + 16);
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = broken ? '#fee2e2' : '#ffffff';
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 5. Mini Cartoon Delivery Trucks along curved roads
+      for (const tr of trucks) {
+        const from = buildings.find(x => x.id === tr.from);
+        const to = buildings.find(x => x.id === tr.to);
+        if (!from || !to || from.state !== 'running' || to.state !== 'running') continue;
+        tr.t = (tr.t + tr.speed) % 1;
+        const p0x = from.rx, p0y = from.ry + 16;
+        const p2x = to.rx, p2y = to.ry + 16;
+        const p1x = (p0x + p2x) / 2, p1y = (p0y + p2y) / 2 + 10;
+        const u = 1 - tr.t;
+        const tx = u * u * p0x + 2 * u * tr.t * p1x + tr.t * tr.t * p2x;
+        const ty = u * u * p0y + 2 * u * tr.t * p1y + tr.t * tr.t * p2y;
+
+        // Truck shadow
+        ctx.fillStyle = 'rgba(15,23,42,0.25)';
+        ctx.beginPath(); ctx.ellipse(tx, ty + 4, 8, 3, 0, 0, Math.PI * 2); ctx.fill();
+        // Cargo body
+        ctx.beginPath();
+        ctx.roundRect(tx - 7, ty - 6, 14, 9, 3);
+        inkFill(tr.color, 1.8);
+        // Tiny windshield
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(tx + 1, ty - 4, 4, 4);
+      }
+
+      // 6. Scenery Trees & Bushes
+      for (const tr of sceneryTrees) {
+        drawTree(tr.x * cw, tr.y * ch, tr.s, tr.type, now);
+      }
+
+      // 7. Lighthouse Sweep Hit Test
+      if (lighthouseSweep && lighthouseSweep.active) {
+        lighthouseSweep.angle += 0.055;
+        const lh = buildings.find(x => x.id === 'bob');
+        if (lh) {
+          for (const b of buildings) {
+            if (b.id === 'bob' || lighthouseSweep.hit.has(b.id)) continue;
+            const angTo = Math.atan2(b.ry - (lh.ry - 44), b.rx - lh.rx);
+            const normBeam = ((lighthouseSweep.angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            const normTarget = ((angTo % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            if (Math.abs(normBeam - normTarget) < 0.26) {
+              lighthouseSweep.hit.add(b.id);
+              hailBuilding(b);
+            }
+          }
+        }
+        if (lighthouseSweep.angle >= Math.PI * 2.2) lighthouseSweep = null;
+      }
+
+      // 8. Depth-sort Buildings by Y so overlapping buildings look genuinely 2.5D!
+      const sorted = [...buildings].sort((a, b) => a.ry - b.ry);
+
+      // Chimney smoke puffs
+      for (const b of sorted) {
+        if (b.state === 'running' && (b.kind === 'clocktower' || b.kind === 'lighthouse') && Math.random() < 0.06) {
+          smokePuffs.push({ x: b.rx + 15, y: b.ry - 38, r: 4, alpha: 0.72 });
+        }
+        if (b.state === 'error' && Math.random() < 0.4) {
+          raindrops.push({ x: b.rx + (Math.random() - 0.5) * 42, y: b.ry - 56, vy: 2.8, life: 1 });
+        }
+      }
+      smokePuffs = smokePuffs.filter(p => p.alpha > 0.05);
+      for (const p of smokePuffs) {
+        p.y -= 0.45; p.x += 0.22; p.r += 0.09; p.alpha -= 0.008;
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      for (const b of sorted) {
+        const isSel = b.id === selectedId;
+
+        // Soft cast shadow
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+        ctx.beginPath();
+        ctx.ellipse(b.rx + 4, b.ry + 22, 30, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Selection ring
+        if (isSel) {
+          ctx.beginPath();
+          ctx.ellipse(b.rx, b.ry + 21, 36, 14, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 3.2;
+          ctx.stroke();
+        }
+
+        if (b.kind === 'water-tower') drawWaterTower(b, sky, now);
+        else if (b.kind === 'lighthouse') drawLighthouse(b, sky, now);
+        else if (b.kind === 'bank') drawVaultBank(b, sky, now);
+        else if (b.kind === 'clocktower') drawClocktower(b, sky, now);
+        else if (b.kind === 'crane') drawCargoCrane(b, sky, now);
+        else drawTugboat(b, sky, now);
+
+        // Storm Cloud over error buildings
+        if (b.state === 'error') {
+          const cy = b.ry - 64 + Math.sin(now * 0.006) * 2.5;
+          ctx.beginPath();
+          ctx.arc(b.rx - 13, cy, 13, 0, Math.PI * 2);
+          ctx.arc(b.rx + 2, cy - 5, 16, 0, Math.PI * 2);
+          ctx.arc(b.rx + 18, cy + 1, 12, 0, Math.PI * 2);
+          inkFill('#475569', 2.4);
+          // Lightning flash
+          ctx.beginPath();
+          ctx.moveTo(b.rx + 2, cy + 8);
+          ctx.lineTo(b.rx - 5, cy + 19);
+          ctx.lineTo(b.rx + 2, cy + 19);
+          ctx.lineTo(b.rx - 3, cy + 29);
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 3.2;
+          ctx.stroke();
+        }
+
+        // Cartoon Nameplate Banner
+        const label = b.port ? `${b.name} :${b.port}` : b.name;
+        ctx.font = 'bold 12px monospace';
+        const tw = ctx.measureText(label).width + 16;
+        ctx.beginPath();
+        ctx.roundRect(b.rx - tw / 2, b.ry + 29, tw, 21, 8);
+        inkFill(isSel ? '#fef08a' : '#ffffff', 2.2);
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, b.rx, b.ry + 40);
+
+        // Comic Speech Bubble Ping
+        if (b.bubble && b.bubble.until > now) {
+          ctx.font = 'bold 12px monospace';
+          const bw = ctx.measureText(b.bubble.text).width + 16;
+          const by = b.ry - 82;
+          ctx.beginPath();
+          ctx.roundRect(b.rx - bw / 2, by, bw, 23, 8);
+          inkFill(b.bubble.ok ? '#dcfce7' : '#fee2e2', 2.2);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillText(b.bubble.text, b.rx, by + 12);
+        }
+      }
+
+      // Raindrops pass
+      raindrops = raindrops.filter(r => r.life > 0);
+      ctx.strokeStyle = '#93c5fd';
+      ctx.lineWidth = 2;
+      for (const r of raindrops) {
+        r.y += r.vy; r.life -= 0.05;
+        ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - 2, r.y + 7); ctx.stroke();
+      }
+
+      // Gliding Seagulls in sky
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      for (const g of seagulls) {
+        g.x = (g.x + g.speed) % 1.1;
+        const gx = (g.x - 0.05) * cw;
+        const gy = g.y * ch + Math.sin(now * 0.004 + g.phase) * 4;
+        const flap = Math.sin(now * 0.01 + g.phase) * 3;
+        ctx.beginPath();
+        ctx.moveTo(gx - 7, gy - flap);
+        ctx.quadraticCurveTo(gx - 3, gy - 4, gx, gy);
+        ctx.quadraticCurveTo(gx + 3, gy - 4, gx + 7, gy - flap);
+        ctx.stroke();
+      }
+
+      // Subtle atmospheric tint at Sunset/Night
+      if (sky.nightTint > 0) {
+        ctx.fillStyle = `rgba(15, 23, 42, ${sky.nightTint * 0.25})`;
+        ctx.fillRect(0, 0, cw, ch);
+      }
+
+      requestAnimationFrame(drawHarbor);
+    }
+
+    // ---------- Pointer Events ----------
+    function hitBuilding(x, y) {
+      for (let i = buildings.length - 1; i >= 0; i--) {
+        if (Math.hypot(buildings[i].rx - x, buildings[i].ry - y) <= 36) return buildings[i];
+      }
+      return null;
+    }
+    function posFromEvent(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    const radial = document.getElementById('radialMenu');
+    function hideRadial() { radial.classList.add('hidden'); radialTarget = null; }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button === 2) return;
+      hideRadial();
+      const pos = posFromEvent(e);
+      const b = hitBuilding(pos.x, pos.y);
+      if (b) {
+        selectedId = b.id;
+        if (b.id === 'backup-sync' && !tugInspected) {
+          tugInspected = true;
+          awardXp(30, 'Quest: Tugboat Duty');
+          updateQuests();
+        }
+        dragging = b;
+        dragOff = { x: b.rx - pos.x, y: b.ry - pos.y };
+        chime(440, 0.04);
+        renderInspector();
+        renderManifest();
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const pos = posFromEvent(e);
+      dragging.rx = Math.max(48, Math.min(cw - 48, pos.x + dragOff.x));
+      dragging.ry = Math.max(65, Math.min(ch - 65, pos.y + dragOff.y));
+      dragging.x = dragging.rx / cw;
+      dragging.y = dragging.ry / ch;
+    });
+
+    window.addEventListener('pointerup', () => { dragging = null; });
+
+    canvas.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const pos = posFromEvent(e);
+      const b = hitBuilding(pos.x, pos.y);
+      if (!b) { hideRadial(); return; }
+      selectedId = b.id;
+      radialTarget = b;
+      renderInspector();
+      document.getElementById('radialCenter').textContent = b.name;
+      radial.style.left = `${Math.max(112, Math.min(cw - 112, b.rx))}px`;
+      radial.style.top = `${Math.max(112, Math.min(ch - 112, b.ry))}px`;
+      radial.classList.remove('hidden');
+      chime(587, 0.05);
+    });
+
+    radial.querySelectorAll('button[data-radial]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!radialTarget) return;
+        const act = btn.dataset.radial;
+        if (act === 'probe') hailBuilding(radialTarget);
+        else if (act === 'restart') rebootBuilding(radialTarget);
+        else if (act === 'toggle') {
+          if (radialTarget.state === 'exited') rebootBuilding(radialTarget);
+          else if (!radialTarget.protected) dockBuilding(radialTarget);
+          else setBulletin(`${radialTarget.name} valve is guarded — hold valve in Harbor Logbook`);
+        }
+        hideRadial();
+      });
+    });
+
+    // ---------- Toolbar & Logbook Controls ----------
+    document.getElementById('btnSky').onclick = (e) => {
+      skyIdx = (skyIdx + 1) % skyModes.length;
+      e.target.textContent = skyPalettes[skyModes[skyIdx]].label;
+      chime(600, 0.05);
+    };
+
+    document.getElementById('btnViewHarbor').onclick = () => {
+      document.getElementById('canvasWrap').classList.remove('hidden');
+      document.getElementById('manifestWrap').classList.add('hidden');
+      document.getElementById('btnViewHarbor').className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] transition';
+      document.getElementById('btnViewManifest').className = 'px-2.5 py-1 text-xs font-semibold rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition';
+      resizeCanvas();
+    };
+    document.getElementById('btnViewManifest').onclick = () => {
+      document.getElementById('canvasWrap').classList.add('hidden');
+      document.getElementById('manifestWrap').classList.remove('hidden');
+      document.getElementById('btnViewManifest').className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] transition';
+      document.getElementById('btnViewHarbor').className = 'px-2.5 py-1 text-xs font-semibold rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition';
+      renderManifest();
+    };
+
+    document.getElementById('btnLighthouse').onclick = () => {
+      lighthouseSweep = { angle: 0, hit: new Set(), active: true };
+      chime(880, 0.14, 'sine', 0.04);
+    };
+
+    document.getElementById('btnStorm').onclick = () => {
+      const target = buildings.find(b => b.id === 'habits') || buildings[3];
+      target.state = 'error';
+      target.cpu = 14.2;
+      target.probe = { ok: false, label: '502 Storm!' };
+      target.logs.push({ lvl: 'ERR', ts: 'now', msg: 'Error: ECONNREFUSED 172.18.0.2:3306 (Storm squall)' });
+      target.logs.push({ lvl: 'ERR', ts: 'now', msg: 'UnhandledRejection at habits/src/server.js:42' });
+      activeStormId = target.id;
+      selectedId = target.id;
+      document.getElementById('stormBanner').classList.remove('hidden');
+      document.getElementById('stormText').textContent = `Thunderstorm over ${target.landmark} (${target.name})! Reboot to clear skies (+40 XP).`;
+      chime(190, 0.18, 'sawtooth', 0.05);
+      setBulletin(`Squall hit ${target.name}!`);
+      renderInspector();
+      renderManifest();
+    };
+
+    document.getElementById('btnFocusStorm').onclick = () => {
+      if (activeStormId) selectedId = activeStormId;
+      renderInspector();
+    };
+
+    document.getElementById('btnResetLayout').onclick = () => {
+      const def = { mariadb: [0.25, 0.43], bob: [0.50, 0.27], finance: [0.49, 0.62], habits: [0.72, 0.45], 'gitlab-runner': [0.25, 0.67], 'backup-sync': [0.83, 0.80] };
+      for (const b of buildings) {
+        const [dx, dy] = def[b.id];
+        b.x = dx; b.y = dy; b.rx = dx * cw; b.ry = dy * ch;
+      }
+      chime(500, 0.05);
+    };
+
+    document.getElementById('btnSound').onclick = (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? '🔔 Sound: On' : '🔔 Sound: Off';
+      if (soundOn) chime(660, 0.07);
+    };
+
+    document.getElementById('actRestart').onclick = () => rebootBuilding(buildings.find(x => x.id === selectedId));
+    document.getElementById('actProbe').onclick = () => hailBuilding(buildings.find(x => x.id === selectedId));
+    document.getElementById('actPower').onclick = () => {
+      const b = buildings.find(x => x.id === selectedId);
+      b.state === 'exited' ? rebootBuilding(b) : dockBuilding(b);
+    };
+
+    // Guarded Hold-to-Shutdown Valve
+    let holdTimer = null, holdStart = 0;
+    const holdBtn = document.getElementById('btnHoldGuard');
+    const holdProg = document.getElementById('holdProgress');
+    function stopHold() {
+      if (holdTimer) cancelAnimationFrame(holdTimer);
+      holdTimer = null;
+      holdProg.style.width = '0%';
+    }
+    holdBtn.addEventListener('pointerdown', () => {
+      holdStart = performance.now();
+      function step(t) {
+        const pct = Math.min(100, ((t - holdStart) / 1200) * 100);
+        holdProg.style.width = `${pct}%`;
+        if (pct >= 100) {
+          stopHold();
+          dockBuilding(buildings.find(x => x.id === selectedId));
+        } else {
+          holdTimer = requestAnimationFrame(step);
+        }
+      }
+      holdTimer = requestAnimationFrame(step);
+    });
+    holdBtn.addEventListener('pointerup', stopHold);
+    holdBtn.addEventListener('pointerleave', stopHold);
+
+    // Log filters
+    document.querySelectorAll('.lvl-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        logFilter = btn.dataset.lvl;
+        document.querySelectorAll('.lvl-btn').forEach(x => {
+          const active = x.dataset.lvl === logFilter;
+          x.className = active
+            ? 'lvl-btn px-2 py-0.5 text-xs rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold'
+            : 'lvl-btn px-2 py-0.5 text-xs rounded-md border border-[var(--border)] text-[var(--muted-foreground)]';
+        });
+        renderInspector();
+      });
+    });
+
+    // Boot
+    resizeCanvas();
+    updateQuests();
+    renderInspector();
+    renderManifest();
+    requestAnimationFrame(drawHarbor);
+  </script>
+</body>
+</html>

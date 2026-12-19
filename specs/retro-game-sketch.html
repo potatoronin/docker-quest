@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DOCKER QUEST DX — 16-Bit Retro Game Sketch</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b1018;
+      --card: #121a26;
+      --border: #263244;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #38bdf8;
+      --primary-foreground: #082f49;
+      --link: #38bdf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    canvas { touch-action: none; user-select: none; image-rendering: pixelated; image-rendering: crisp-edges; }
+    .crt-overlay {
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.22) 50%),
+                  radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.38) 100%);
+      background-size: 100% 4px, 100% 100%;
+    }
+    @keyframes rpgFloat {
+      0% { opacity: 0; transform: translateY(8px) scale(0.92); }
+      20% { opacity: 1; transform: translateY(0) scale(1.05); }
+      80% { opacity: 1; transform: translateY(-10px) scale(1); }
+      100% { opacity: 0; transform: translateY(-16px) scale(0.95); }
+    }
+    .xp-toast { animation: rpgFloat 1.9s steps(10) forwards; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-4 min-h-screen flex flex-col gap-3">
+
+  <!-- RETRO GAME TOP HUD BAR -->
+  <header class="bg-[var(--card)] border-2 border-[var(--border)] rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] border-2 border-[var(--border)] flex items-center justify-center font-mono font-extrabold text-sm shrink-0">
+        DX
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="font-mono font-bold text-sm tracking-wide uppercase">DOCKER QUEST DX</span>
+          <span class="text-xs px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] font-mono">WORLD 1-1 · NUC</span>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)] truncate">
+          16-Bit Pixel Overworld · Drag buildings · Click for RPG Sheet · Right-click for Action Ring
+        </div>
+      </div>
+    </div>
+
+    <!-- Retro Controls -->
+    <div class="flex flex-wrap items-center gap-1.5">
+      <div class="inline-flex rounded-lg border-2 border-[var(--border)] p-0.5 bg-[var(--background)]">
+        <button id="btnViewWorld" class="px-2.5 py-1 text-xs font-mono font-bold rounded bg-[var(--primary)] text-[var(--primary-foreground)] transition">
+          OVERWORLD
+        </button>
+        <button id="btnViewParty" class="px-2.5 py-1 text-xs font-mono font-bold rounded text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">
+          PARTY LIST
+        </button>
+      </div>
+
+      <button id="btnSky" class="px-2.5 py-1.5 text-xs font-mono font-bold rounded-lg border-2 border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition">
+        DAY
+      </button>
+
+      <button id="btnCrt" class="px-2.5 py-1.5 text-xs font-mono font-bold rounded-lg border-2 border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition">
+        CRT: ON
+      </button>
+
+      <button id="btnScan" class="px-2.5 py-1.5 text-xs font-mono font-bold rounded-lg border-2 border-[var(--border)] bg-[var(--background)] hover:border-[var(--success)] transition">
+        SCAN APPS
+      </button>
+
+      <button id="btnBoss" class="px-2.5 py-1.5 text-xs font-mono font-bold rounded-lg border-2 border-[var(--border)] bg-[var(--background)] hover:border-[var(--error)] text-[var(--warning)] transition">
+        SPAWN BUG BOSS
+      </button>
+
+      <button id="btnSound" class="px-2.5 py-1.5 text-xs font-mono font-bold rounded-lg border-2 border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition">
+        8-BIT SFX: OFF
+      </button>
+    </div>
+
+    <!-- Hero XP / Level -->
+    <div class="flex items-center gap-2.5 pl-2 border-l-2 border-[var(--border)]">
+      <div class="text-right font-mono">
+        <div class="text-xs font-bold flex items-center gap-1.5 justify-end">
+          <span id="rankLabel">LV.06 SYS-KNIGHT</span>
+          <span id="xpValue" class="text-[var(--primary)]">520 XP</span>
+        </div>
+        <div class="w-28 h-2.5 rounded bg-[var(--background)] border border-[var(--border)] overflow-hidden mt-1 p-0.5">
+          <div id="xpBar" class="h-full bg-[var(--primary)] transition-all duration-300" style="width: 20%;"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- BOSS ENCOUNTER BANNER -->
+  <div id="bossBanner" class="hidden bg-[var(--card)] border-2 border-[var(--error)] rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 text-xs font-mono">
+      <span class="px-1.5 py-0.5 rounded bg-[var(--error)] text-white font-bold">BOSS!</span>
+      <span id="bossText" class="text-[var(--foreground)] font-bold"></span>
+    </div>
+    <button id="btnFocusBoss" class="px-3 py-1 text-xs font-mono rounded bg-[var(--error)] text-white font-bold">
+      TARGET &amp; VIEW LOGS
+    </button>
+  </div>
+
+  <!-- MAIN GAME SCREEN + RPG PARTY INSPECTOR -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-0">
+
+    <!-- LEFT: 16-BIT PIXEL OVERWORLD / PARTY LIST -->
+    <section class="lg:col-span-8 bg-[var(--card)] border-2 border-[var(--border)] rounded-xl overflow-hidden flex flex-col relative min-h-[490px]">
+      <div id="canvasWrap" class="relative flex-1 min-h-[490px]">
+        <canvas id="pixelCanvas" class="absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+        <div id="crtLayer" class="crt-overlay absolute inset-0 pointer-events-none"></div>
+
+        <!-- Retro Top-Left Overlay Tag -->
+        <div class="absolute top-3 left-3 pointer-events-none flex flex-wrap gap-1.5 text-xs font-mono">
+          <span class="px-2 py-1 rounded bg-[var(--card)] border-2 border-[var(--border)] text-[var(--foreground)] shadow">
+            [L-CLICK] INSPECT · [DRAG] MOVE · [R-CLICK] RING
+          </span>
+        </div>
+
+        <!-- Floating RPG XP Toasts -->
+        <div id="toastLayer" class="absolute top-3 right-3 pointer-events-none flex flex-col items-end gap-1"></div>
+
+        <!-- Retro Action Ring -->
+        <div id="radialMenu" class="hidden absolute z-30 pointer-events-none" style="width: 214px; height: 214px; margin-left: -107px; margin-top: -107px;">
+          <div class="relative w-full h-full font-mono">
+            <div id="radialCenter" class="absolute inset-12 rounded-lg border-2 border-[var(--primary)] bg-[var(--card)] flex items-center justify-center text-xs font-bold text-center px-1 shadow-xl pointer-events-auto">
+              unit
+            </div>
+            <button data-radial="logs" class="pointer-events-auto absolute left-1/2 -translate-x-1/2 top-0 px-3 py-1.5 rounded bg-[var(--card)] border-2 border-[var(--border)] hover:border-[var(--primary)] text-xs font-bold shadow-md">
+              LOGS
+            </button>
+            <button data-radial="probe" class="pointer-events-auto absolute right-0 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded bg-[var(--card)] border-2 border-[var(--border)] hover:border-[var(--success)] text-xs font-bold shadow-md">
+              PING
+            </button>
+            <button data-radial="restart" class="pointer-events-auto absolute left-1/2 -translate-x-1/2 bottom-0 px-3 py-1.5 rounded bg-[var(--card)] border-2 border-[var(--border)] hover:border-[var(--warning)] text-xs font-bold shadow-md">
+              REVIVE
+            </button>
+            <button data-radial="toggle" class="pointer-events-auto absolute left-0 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded bg-[var(--card)] border-2 border-[var(--border)] hover:border-[var(--error)] text-xs font-bold shadow-md">
+              SLEEP
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Party List Matrix Parity -->
+      <div id="partyWrap" class="hidden flex-1 overflow-auto p-3.5 font-mono">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b-2 border-[var(--border)] text-[var(--muted-foreground)]">
+              <th class="py-2 px-2">UNIT</th>
+              <th class="py-2 px-2">CLASS</th>
+              <th class="py-2 px-2">STATUS</th>
+              <th class="py-2 px-2">CPU / MP(RAM)</th>
+              <th class="py-2 px-2">PORTAL</th>
+              <th class="py-2 px-2 text-right">COMMAND</th>
+            </tr>
+          </thead>
+          <tbody id="partyBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RIGHT: RPG CHARACTER SHEET & BATTLE LOG TERMINAL -->
+    <aside class="lg:col-span-4 bg-[var(--card)] border-2 border-[var(--border)] rounded-xl p-3.5 flex flex-col gap-3 min-w-0 font-mono">
+      <!-- Unit Portrait + Title -->
+      <div class="flex items-start justify-between gap-2 pb-2.5 border-b-2 border-[var(--border)]">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <canvas id="portraitCanvas" width="44" height="44" class="rounded-lg border-2 border-[var(--border)] bg-[var(--background)] shrink-0"></canvas>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h2 id="selName" class="text-sm font-bold truncate">finance</h2>
+              <span id="selClass" class="text-xs px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]">BANK</span>
+            </div>
+            <p id="selImage" class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">tw/finance:20261212</p>
+          </div>
+        </div>
+        <span id="selProbeBadge" class="text-xs px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] shrink-0">
+          200 OK · 14ms
+        </span>
+      </div>
+
+      <!-- HP / MP / Uptime Stat Bars -->
+      <div class="space-y-2 p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-[var(--muted-foreground)]">HP (HEALTH)</span>
+          <span id="selHpText" class="font-bold text-[var(--success)]">100 / 100</span>
+        </div>
+        <div class="w-full h-2 rounded bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+          <div id="selHpBar" class="h-full bg-[var(--success)] transition-all" style="width: 100%;"></div>
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-[var(--muted-foreground)]">MP (MEM)</span>
+          <span id="selMem" class="font-bold text-[var(--primary)]">112 / 256M</span>
+        </div>
+        <div class="w-full h-2 rounded bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+          <div id="selMemBar" class="h-full bg-[var(--primary)] transition-all" style="width: 44%;"></div>
+        </div>
+        <div class="flex items-center justify-between pt-1 text-[var(--muted-foreground)]">
+          <span id="selCpu">CPU: 1.8%</span>
+          <span id="selUptime">UP: 14d</span>
+        </div>
+      </div>
+
+      <!-- RPG Command Menu -->
+      <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
+        <div class="flex items-center justify-between text-xs gap-2">
+          <span class="text-[var(--muted-foreground)] font-bold">ACTION MENU</span>
+          <span id="selPortLink" class="text-[var(--link)] truncate">http://192.168.50.3:9001</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="actRestart" class="px-2 py-1.5 rounded border-2 border-[var(--border)] hover:border-[var(--warning)] text-xs font-bold transition">
+            REVIVE
+          </button>
+          <button id="actProbe" class="px-2 py-1.5 rounded border-2 border-[var(--border)] hover:border-[var(--success)] text-xs font-bold transition">
+            PING
+          </button>
+          <button id="actPower" class="px-2 py-1.5 rounded border-2 border-[var(--border)] hover:border-[var(--error)] text-xs font-bold transition">
+            SLEEP
+          </button>
+        </div>
+
+        <!-- Protected Reactor Seal Hold -->
+        <div id="guardedWrap" class="hidden pt-1.5 border-t border-[var(--border)] space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-[var(--warning)] font-bold">SEALED CORE</span>
+            <span class="text-[var(--muted-foreground)]">HOLD 1.2s TO SLEEP</span>
+          </div>
+          <button id="btnHoldGuard" class="relative w-full py-2 px-3 rounded border-2 border-[var(--warning)] text-xs font-bold overflow-hidden text-center select-none">
+            <span id="holdProgress" class="absolute inset-y-0 left-0 bg-[var(--error)] opacity-35 w-0 transition-none"></span>
+            <span class="relative z-10">[HOLD] BREAK CORE SEAL</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Battle / Container Log Scroll -->
+      <div class="flex-1 flex flex-col min-h-[195px] border-2 border-[var(--border)] rounded-lg overflow-hidden bg-[var(--background)]">
+        <div class="px-2.5 py-1.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-1.5 bg-[var(--card)]">
+          <span class="text-xs font-bold">BATTLE LOGS</span>
+          <div class="flex items-center gap-1">
+            <button data-lvl="ALL" class="lvl-btn px-2 py-0.5 text-xs rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">ALL</button>
+            <button data-lvl="ERR" class="lvl-btn px-2 py-0.5 text-xs rounded border border-[var(--border)] text-[var(--muted-foreground)]">ERR</button>
+            <button data-lvl="WARN" class="lvl-btn px-2 py-0.5 text-xs rounded border border-[var(--border)] text-[var(--muted-foreground)]">WRN</button>
+          </div>
+        </div>
+        <div class="flex-1 flex min-h-0 relative">
+          <div id="logLines" class="flex-1 p-2 text-xs space-y-1 overflow-y-auto max-h-[240px]"></div>
+          <div id="heatStrip" title="Error Heat Strip" class="w-2.5 border-l border-[var(--border)] bg-[var(--card)] flex flex-col justify-start p-0.5 gap-0.5"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- QUEST LOG FOOTER -->
+  <footer class="bg-[var(--card)] border-2 border-[var(--border)] rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+    <div class="flex flex-wrap items-center gap-2.5">
+      <span class="font-bold text-[var(--primary)]">QUESTS:</span>
+      <span id="questRollCall" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]">
+        [1/3] PING 3 TOWNSFOLK (+30 XP)
+      </span>
+      <span id="questGhost" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]">
+        [0/1] CHECK DRY DOCK SKIFF (+30 XP)
+      </span>
+    </div>
+    <div id="captainsLog" class="text-[var(--muted-foreground)] truncate">
+      LOG: ALL SYSTEMS STEADY IN WORLD 1-1
+    </div>
+  </footer>
+
+  <script>
+    // ---------- 8-Bit Chiptune Web Audio Synthesizer ----------
+    let soundOn = false;
+    let audioCtx = null;
+    function chip(freq = 520, dur = 0.06, type = 'square', vol = 0.03) {
+      if (!soundOn) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    }
+    function chipFanfare() {
+      chip(523, 0.07, 'square', 0.03);
+      setTimeout(() => chip(659, 0.07, 'square', 0.03), 70);
+      setTimeout(() => chip(784, 0.14, 'square', 0.035), 140);
+    }
+
+    // ---------- Virtual 16-Bit Pixel Canvas Buffer (384 x 240) ----------
+    const VW = 384;
+    const VH = 240;
+    const buf = document.createElement('canvas');
+    buf.width = VW;
+    buf.height = VH;
+    const bctx = buf.getContext('2d');
+    bctx.imageSmoothingEnabled = false;
+
+    const canvas = document.getElementById('pixelCanvas');
+    const ctx = canvas.getContext('2d');
+    let cw = 840, ch = 500, dpr = 1;
+
+    // ---------- 16-Bit SNES Color Palette ----------
+    const PAL = {
+      '.': null,
+      'k': '#181425', // Warm SNES deep ink outline
+      'w': '#ffffff',
+      'W': '#e4e8f0',
+      's': '#b8c4d8', // Stone light
+      'S': '#7b8aa8', // Stone mid
+      'd': '#4c5773', // Stone shadow
+      'c': '#5ce1e6', // Cyan water/mana bright
+      'C': '#209cee', // Cyan mid
+      'b': '#1e579c', // Deep blue
+      'r': '#ff4d4d', // Red bright
+      'R': '#b91c3b', // Red shadow
+      'g': '#5ee86b', // Green bright
+      'G': '#269447', // Green mid
+      'e': '#145c3c', // Forest shadow
+      'y': '#ffe64d', // Gold bright
+      'Y': '#e89d1e', // Gold shadow
+      'o': '#ff8c3b', // Orange roof/glow
+      'O': '#c94c24', // Orange shadow
+      't': '#d99a5b', // Wood/sand light
+      'T': '#9c5a3c', // Wood/cliff mid
+      'm': '#5e3429', // Wood dark
+      'p': '#b76ee8', // Magic/glitch purple
+      'P': '#7e3bb5', // Magic/glitch shadow
+      'a': '#ffe0a3', // Warm lit window
+    };
+
+    // ---------- Handcrafted 16-Bit Pixel Sprite Grids ----------
+    const SPRITES = {
+      // Pine tree (11 x 15)
+      pine: [
+        '.....k.....',
+        '....kgk....',
+        '....kGk....',
+        '...kggGk...',
+        '...kGegk...',
+        '..kgggGek..',
+        '..kGGeGGk..',
+        '.kggggGGek.',
+        '.kGGeeeeGk.',
+        'kggggGGGekk',
+        'keeeeeeeekk',
+        '....kTk....',
+        '....kmk....',
+        '....kmk....',
+        '...kkkkk...'
+      ],
+      // Round oak tree (13 x 15)
+      oak: [
+        '...kkkkkkk...',
+        '..kgggggGGk..',
+        '.kggwggggGGk.',
+        'kggggggGGGGek',
+        'kgggGGGGGGekk',
+        'kggGGGGeeeekk',
+        '.kGGeeeeeekk.',
+        '..kkkkkkkkk..',
+        '.....kTk.....',
+        '.....kTm.....',
+        '.....kTm.....',
+        '.....kmk.....',
+        '....kkkkk....'
+      ],
+      // 1. MARIADB: Mana Coolant Reactor Tower (20 x 24)
+      reactor: [
+        '........kkkk........',
+        '.......kcccck.......',
+        '......kccwwcck......',
+        '.....kbbbbbbbbk.....',
+        '....ksSSSSSSSSdk....',
+        '...kssssssssssSdk...',
+        '...ksccccccccSSdk...',
+        '...kscwwcccccSSdk...',
+        '...ksccccccccSSdk...',
+        '...ksccCccCccSSdk...',
+        '...ksccccccccSSdk...',
+        '...ksCCccccCCSSdk...',
+        '...kssssssssssSdk...',
+        '...kdddddSSdddddk...',
+        '..kkkkkkkkkkkkkkkk..',
+        '..ksSSSSSddSSSSSdk..',
+        '..ksSddddkkddddSdk..',
+        '..ksk..kccck..kSdk..',
+        '..ksk..kcCck..kSdk..',
+        '..ksk..kbbbk..kSdk..',
+        '..kdk..kkkkk..kddk..',
+        '.kddk.........kdddk.',
+        '.kkkk.........kkkkk.'
+      ],
+      // 2. BOB: Brick Lighthouse + Cottage (22 x 28)
+      lighthouse: [
+        '.....kkkk...........',
+        '....krrrrk..........',
+        '...krrRRrrk.........',
+        '...kkkkkkkk.........',
+        '...kyaaayyk.........',
+        '...kyaaaayk.........',
+        '..kkkkkkkkkk........',
+        '..kddddddddk........',
+        '...kwwwwwSk.........',
+        '...kwwwwwSk.........',
+        '...krrrrrRk.........',
+        '...krrrrrRk.........',
+        '..kwwwwwwSSk........',
+        '..kwwwwwwSSk........',
+        '..krrrrrrRRk........',
+        '..krrrrrrRRk........',
+        '.kwwwwwwwwSSk.......',
+        '.kwwwwwwwwSSk.......',
+        '.krrrrrrrRRRk.kkkkk.',
+        '.kwwwwwwwwSSkkooOOk.',
+        '.kwwwwwwwwSSkooooOOk',
+        'kssssssssssdkkkkkkkk',
+        'kssddssssssdkssaaSSk',
+        'kssddssssssdkssaaSSk',
+        'kddmmdddddddkssttmSk',
+        'kkkkkkkkkkkkkkkkkkkk'
+      ],
+      // 3. FINANCE: Vault Bank (24 x 22)
+      bank: [
+        '..........kkkk..........',
+        '........kggggggk........',
+        '......kggggggggGGk......',
+        '....kggggggggggggGGk....',
+        '..kggggggggggggggggGGk..',
+        '.kkkkkkkkkkkkkkkkkkkkkk.',
+        '.kswwwwwwwwwwwwwwwwwwSk.',
+        '.ksSssssssssssssssssSSk.',
+        '.ksk.kssdk.kssdk.kskSSk.',
+        '.ksk.kssdk.kssdk.kskSSk.',
+        '.ksk.kssdk.kaadk.kskSSk.',
+        '.ksk.kssdk.kaadk.kskSSk.',
+        '.ksk.kssdk.kattk.kskSSk.',
+        '.ksk.kssdk.kattk.kskSSk.',
+        '.kssSSSSSSSkattkSSSSSSk.',
+        '.kdddddddddTTTTddddddddk',
+        'kssssssssssssssssssssssk',
+        'kddddddddddddddddddddddk',
+        'kkkkkkkkkkkkkkkkkkkkkkkk'
+      ],
+      // Gold Coin Frames (7 x 7)
+      coin0: [
+        '..kkk..',
+        '.kyyyk.',
+        'kywyYYk',
+        'kyyYyyk',
+        'kyyYYyk',
+        '.kYYYk.',
+        '..kkk..'
+      ],
+      coin1: [
+        '..kkk..',
+        '..kyk..',
+        '.kywYk.',
+        '.kyYYk.',
+        '.kyYYk.',
+        '..kYk..',
+        '..kkk..'
+      ],
+      coin2: [
+        '...k...',
+        '..kyk..',
+        '..kyk..',
+        '..kYk..',
+        '..kYk..',
+        '..kYk..',
+        '...k...'
+      ],
+      // 4. HABITS: Clocktower Guildhall (20 x 26)
+      clocktower: [
+        '.......kkkk.........',
+        '......koooOk........',
+        '.....kkoooOOk...kkk.',
+        '....kooooooOOk..ksk.',
+        '...kkooooooOOOk.kdk.',
+        '..koooooooooOOOkddk.',
+        '.kkkkkkkkkkkkkkkkkk.',
+        '.ktttttttTTTTtttttk.',
+        '.kttkkkkkkTTTTttttk.',
+        '.kttkwwwwkTTTTtaatk.',
+        '.kttkwkkwkTTTTtaatk.',
+        '.kttkwkwwkTTTTttttk.',
+        '.kttkwwwwkTTTTttttk.',
+        '.kttkkkkkkTTTTttttk.',
+        '.kmmmmmmmmmmmmmmmmk.',
+        '.ksSSSSSSddSSSSSSdk.',
+        '.ksSaaSSSddSSaaSSdk.',
+        '.ksSaaSSSddSSaaSSdk.',
+        '.kssmmmmmddmmmmmsdk.',
+        '.kddmmmmddddmmmmddk.',
+        'kkkkkkkkkkkkkkkkkkkk'
+      ],
+      // 5. GITLAB-RUNNER: Foundry Crane (22 x 20)
+      foundry: [
+        '..........kkkkkkkkkkkk',
+        '.........kyyyyyyyyyyyk',
+        '.........kyk.k....k..k',
+        '.........kyk......k..k',
+        '.........kyk.....kOOk.',
+        '.kkkkkkkkkyk.....kOOk.',
+        'ksssssssskyk.....kkkk.',
+        'kssssssssSyk..........',
+        'kssddddddSyk..........',
+        'ksdddddddkkk..........',
+        'ksdkkkkkkdSk..........',
+        'ksdkddddkdSk..........',
+        'ksdkdoookdSk..........',
+        'ksdkdOOOkdSk..........',
+        'ksdkddddkdSk..........',
+        'kddddddddddk..........',
+        'kkkkkkkkkkkk..........'
+      ],
+      // 6. BACKUP-SYNC: Wooden Tugboat (20 x 14)
+      tugboat: [
+        '.......kkk..........',
+        '.......kdk..........',
+        '.....kkkkkkk........',
+        '....kwwaawwSk.......',
+        '....kwwwwwwSk.......',
+        '.kkkkkkkkkkkkkkk....',
+        'krrrrrrrrrrrrrrRk...',
+        'krroorrrrrrRrrRRk...',
+        'kRRRRRRRRRRRRRRk....',
+        '.kmmmmmmmmmmmmk.....',
+        '..kkkkkkkkkkkk......'
+      ],
+      // Storm Glitch Boss Cloud (18 x 12)
+      boss: [
+        '.....kkkkkk.......',
+        '...kkpppppPkk.....',
+        '.kkppppppppPPkk...',
+        'kppppwppppppPPPk..',
+        'kppkrrkppkrrkPPk..',
+        'kppkrrkppkrrkPPk..',
+        'kPPPPPPPPPPPPPPk..',
+        '.kkkkkkyykkkkkk...',
+        '......kyyk........',
+        '.....kyyk.........',
+        '......kyk.........'
+      ],
+      // Mini Pixel Courier Bot/Truck (9 x 7)
+      courier: [
+        '.kkkkkkk.',
+        'krrrrwrrk',
+        'krrrrrrRk',
+        'kkkkkkkkk',
+        '.kk...kk.'
+      ]
+    };
+
+    function drawSprite(grid, cx, bottomY, scale = 1, palOverride = null) {
+      const h = grid.length;
+      const w = grid[0].length;
+      const sx = Math.round(cx - (w * scale) / 2);
+      const sy = Math.round(bottomY - h * scale);
+      for (let r = 0; r < h; r++) {
+        const row = grid[r];
+        for (let c = 0; c < w; c++) {
+          const ch = row[c];
+          if (ch === '.') continue;
+          const col = (palOverride && palOverride[ch]) || PAL[ch];
+          if (!col) continue;
+          bctx.fillStyle = col;
+          bctx.fillRect(sx + c * scale, sy + r * scale, scale, scale);
+        }
+      }
+    }
+
+    // ---------- Sky Modes & CRT State ----------
+    const skyModes = ['DAY', 'DUSK', 'NIGHT'];
+    let skyIdx = 0;
+    let crtOn = true;
+
+    const SKY_PAL = {
+      DAY: {
+        waterA: '#1d7cd6', waterB: '#1661b5', foam: '#8ce8ff',
+        sand: '#e8c47c', sandShade: '#c49354', cliff: '#7d4d3a',
+        grassA: '#3eb857', grassB: '#339e4b', grassC: '#5ce06b',
+        road: '#c2b9a7', roadDark: '#8c8374',
+        windowLit: '#ffe0a3', tint: null
+      },
+      DUSK: {
+        waterA: '#3a579a', waterB: '#25396e', foam: '#ffb385',
+        sand: '#d49d6a', sandShade: '#a66b46', cliff: '#5e332d',
+        grassA: '#338f4d', grassB: '#266e3d', grassC: '#58b85a',
+        road: '#a89f96', roadDark: '#736b66',
+        windowLit: '#ffd147', tint: 'rgba(180, 70, 50, 0.12)'
+      },
+      NIGHT: {
+        waterA: '#13284f', waterB: '#0c1b38', foam: '#4f8fba',
+        sand: '#7a725e', sandShade: '#544b3d', cliff: '#382524',
+        grassA: '#1f5e48', grassB: '#174738', grassC: '#2b7d5b',
+        road: '#5c6678', roadDark: '#3f4757',
+        windowLit: '#ffe64d', tint: 'rgba(8, 12, 34, 0.25)'
+      }
+    };
+
+    // ---------- Personal-OS Party Units ----------
+    const units = [
+      {
+        id: 'mariadb', name: 'mariadb', cls: 'REACTOR', sprite: 'reactor',
+        protected: true, image: 'mariadb:11.4', state: 'running', uptime: '14d',
+        cpu: 3.4, hp: 100, memPct: 62, memText: '318/512M', port: 3306, url: null, depends: [],
+        nx: 0.25, ny: 0.48, vx: 0, vy: 0,
+        probe: { ok: true, label: 'CORE 3306 OK' }, pop: null,
+        logs: [
+          { lvl: 'INFO', ts: '18:10:02', msg: 'Mana coolant steady · InnoDB pool ready' },
+          { lvl: 'INFO', ts: '18:14:19', msg: 'Conduit link open -> finance, habits, bob' }
+        ]
+      },
+      {
+        id: 'bob', name: 'bob', cls: 'BEACON', sprite: 'lighthouse',
+        protected: false, image: 'tw/bob:20261212', state: 'running', uptime: '14d',
+        cpu: 1.2, hp: 100, memPct: 36, memText: '46/128M', port: 9003, url: 'http://192.168.50.3:9003', depends: ['mariadb'],
+        nx: 0.50, ny: 0.34, vx: 0, vy: 0,
+        probe: { ok: true, label: '200 OK · 9ms' }, pop: null,
+        logs: [
+          { lvl: 'INFO', ts: '18:12:01', msg: 'Portainer beacon synced 2 hosts' },
+          { lvl: 'INFO', ts: '18:15:30', msg: 'GET /api/infra/apps -> 200 (11ms)' }
+        ]
+      },
+      {
+        id: 'finance', name: 'finance', cls: 'BANK', sprite: 'bank',
+        protected: false, image: 'tw/finance:20261212', state: 'running', uptime: '14d',
+        cpu: 1.8, hp: 100, memPct: 44, memText: '112/256M', port: 9001, url: 'http://192.168.50.3:9001', depends: ['mariadb'],
+        nx: 0.49, ny: 0.67, vx: 0, vy: 0,
+        probe: { ok: true, label: '200 OK · 14ms' }, pop: null,
+        logs: [
+          { lvl: 'INFO', ts: '18:08:12', msg: 'Gold Vault open (personal_auditor_v2)' },
+          { lvl: 'WARN', ts: '18:16:04', msg: 'Slow query 142ms on /api/dashboard-series' },
+          { lvl: 'INFO', ts: '18:19:50', msg: 'GET /api/dashboard -> 200 (14ms)' }
+        ]
+      },
+      {
+        id: 'habits', name: 'habits', cls: 'GUILD', sprite: 'clocktower',
+        protected: false, image: 'tw/habits:20261212', state: 'running', uptime: '6d',
+        cpu: 0.9, hp: 100, memPct: 28, memText: '36/128M', port: 9004, url: 'http://192.168.50.3:9004', depends: ['mariadb', 'bob'],
+        nx: 0.72, ny: 0.50, vx: 0, vy: 0,
+        probe: { ok: true, label: '200 OK · 11ms' }, pop: null,
+        logs: [
+          { lvl: 'INFO', ts: '18:02:11', msg: 'Guild clocktower chiming on :9004' },
+          { lvl: 'INFO', ts: '18:18:09', msg: 'POST /api/checkins -> 201 (6ms)' }
+        ]
+      },
+      {
+        id: 'gitlab-runner', name: 'gitlab-runner', cls: 'FORGE', sprite: 'foundry',
+        protected: false, image: 'gitlab/gitlab-runner:alpine', state: 'running', uptime: '29d',
+        cpu: 4.1, hp: 100, memPct: 49, memText: '125/256M', port: null, url: null, depends: ['bob'],
+        nx: 0.26, ny: 0.72, vx: 0, vy: 0,
+        probe: { ok: true, label: 'FORGE IDLE' }, pop: null,
+        logs: [
+          { lvl: 'INFO', ts: '17:45:00', msg: 'Forged tw/finance build in 24s' },
+          { lvl: 'INFO', ts: '18:19:00', msg: 'Awaiting next CI/CD blueprint...' }
+        ]
+      },
+      {
+        id: 'backup-sync', name: 'backup-sync', cls: 'SKIFF', sprite: 'tugboat',
+        protected: false, image: 'tw/backup-sync:20261130', state: 'exited', uptime: 'OFF 9d',
+        cpu: 0, hp: 0, memPct: 0, memText: '0/128M', port: null, url: null, depends: [],
+        nx: 0.84, ny: 0.82, vx: 0, vy: 0,
+        probe: { ok: false, label: 'SLEEPING (Zzz)' }, pop: null,
+        logs: [
+          { lvl: 'INFO', ts: '9d ago', msg: 'Archive cargo synced cleanly' },
+          { lvl: 'WARN', ts: '9d ago', msg: 'Skiff docked (exit code 0)' }
+        ]
+      }
+    ];
+
+    const trees = [
+      { nx: 0.16, ny: 0.28, kind: 'pine' },
+      { nx: 0.19, ny: 0.34, kind: 'oak' },
+      { nx: 0.36, ny: 0.24, kind: 'oak' },
+      { nx: 0.64, ny: 0.26, kind: 'pine' },
+      { nx: 0.67, ny: 0.31, kind: 'oak' },
+      { nx: 0.16, ny: 0.58, kind: 'pine' },
+      { nx: 0.38, ny: 0.78, kind: 'oak' },
+      { nx: 0.62, ny: 0.74, kind: 'pine' },
+    ];
+
+    let selectedId = 'finance';
+    let logFilter = 'ALL';
+    let xp = 520;
+    let pingedApps = new Set(['finance']);
+    let skiffChecked = false;
+    let scanPulse = null;
+    let activeBossId = null;
+    let couriers = [];
+    let particles = [];
+    let dragging = null;
+    let dragOff = { x: 0, y: 0 };
+    let radialTarget = null;
+
+    function syncCouriers() {
+      const cols = { bob: '#ff4d4d', finance: '#5ee86b', habits: '#ff8c3b', 'gitlab-runner': '#ffe64d' };
+      couriers = [];
+      for (const u of units) {
+        for (const dep of u.depends) {
+          couriers.push({ from: dep, to: u.id, t: Math.random(), speed: 0.0028 + Math.random() * 0.0015, color: cols[u.id] || '#5ce1e6' });
+        }
+      }
+    }
+    syncCouriers();
+
+    function resize() {
+      const r = canvas.parentElement.getBoundingClientRect();
+      dpr = window.devicePixelRatio || 1;
+      cw = Math.max(320, r.width);
+      ch = Math.max(490, r.height);
+      canvas.width = cw * dpr;
+      canvas.height = ch * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      for (const u of units) {
+        u.vx = Math.round(u.nx * VW);
+        u.vy = Math.round(u.ny * VH);
+      }
+    }
+    window.addEventListener('resize', resize);
+    window.addEventListener('themechange', () => drawPixelWorld(performance.now()));
+
+    // ---------- Gamification ----------
+    function awardXp(pts, msg) {
+      xp += pts;
+      const lv = Math.floor(xp / 100) + 1;
+      document.getElementById('xpValue').textContent = `${xp} XP`;
+      document.getElementById('rankLabel').textContent = `LV.0${lv} SYS-KNIGHT`;
+      document.getElementById('xpBar').style.width = `${xp % 100}%`;
+
+      const layer = document.getElementById('toastLayer');
+      const el = document.createElement('div');
+      el.className = 'xp-toast px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] border-2 border-[var(--border)] text-xs font-mono font-bold shadow';
+      el.textContent = `+${pts} XP · ${msg}`;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1900);
+      chipFanfare();
+    }
+
+    function updateQuests() {
+      const c = Math.min(3, pingedApps.size);
+      document.getElementById('questRollCall').textContent =
+        c >= 3 ? '[✓] PINGED 3 TOWNSFOLK!' : `[${c}/3] PING 3 TOWNSFOLK (+30 XP)`;
+      document.getElementById('questGhost').textContent =
+        skiffChecked ? '[✓] CHECKED DRY DOCK SKIFF!' : '[0/1] CHECK DRY DOCK SKIFF (+30 XP)';
+    }
+
+    function setLog(txt) {
+      document.getElementById('captainsLog').textContent = `LOG: ${txt}`;
+    }
+
+    // ---------- RPG Sheet & Party List ----------
+    function renderSheet() {
+      const u = units.find(x => x.id === selectedId) || units[0];
+      document.getElementById('selName').textContent = u.name;
+      document.getElementById('selClass').textContent = u.cls;
+      document.getElementById('selImage').textContent = u.image;
+      document.getElementById('selProbeBadge').textContent = u.probe.label;
+      document.getElementById('selCpu').textContent = `CPU: ${u.cpu.toFixed(1)}%`;
+      document.getElementById('selMem').textContent = u.memText;
+      document.getElementById('selUptime').textContent = `UP: ${u.uptime}`;
+      document.getElementById('selPortLink').textContent = u.url || (u.port ? `INTERNAL :${u.port}` : 'NO PORTAL');
+
+      document.getElementById('selHpText').textContent = `${u.hp} / 100`;
+      document.getElementById('selHpBar').style.width = `${u.hp}%`;
+      document.getElementById('selHpBar').className = `h-full transition-all ${u.hp > 50 ? 'bg-[var(--success)]' : 'bg-[var(--error)]'}`;
+      document.getElementById('selMemBar').style.width = `${u.memPct}%`;
+
+      document.getElementById('actPower').textContent = u.state === 'exited' ? 'WAKE' : 'SLEEP';
+      document.getElementById('actPower').classList.toggle('hidden', u.protected && u.state !== 'exited');
+      document.getElementById('guardedWrap').classList.toggle('hidden', !(u.protected && u.state !== 'exited'));
+
+      // Draw crisp Pixel Portrait into portraitCanvas!
+      const pCanvas = document.getElementById('portraitCanvas');
+      const pCtx = pCanvas.getContext('2d');
+      pCtx.imageSmoothingEnabled = false;
+      pCtx.clearRect(0, 0, 44, 44);
+      const grid = SPRITES[u.sprite];
+      if (grid) {
+        const gh = grid.length, gw = grid[0].length;
+        const sc = Math.max(1, Math.floor(38 / Math.max(gw, gh)));
+        const ox = Math.floor((44 - gw * sc) / 2);
+        const oy = Math.floor((44 - gh * sc) / 2);
+        for (let r = 0; r < gh; r++) {
+          for (let c = 0; c < gw; c++) {
+            const col = PAL[grid[r][c]];
+            if (col) {
+              pCtx.fillStyle = col;
+              pCtx.fillRect(ox + c * sc, oy + r * sc, sc, sc);
+            }
+          }
+        }
+      }
+
+      // Battle Logs + Heat Strip
+      const logBox = document.getElementById('logLines');
+      const strip = document.getElementById('heatStrip');
+      logBox.innerHTML = '';
+      strip.innerHTML = '';
+      const filtered = u.logs.filter(l => logFilter === 'ALL' || l.lvl === logFilter);
+      for (const line of filtered) {
+        const div = document.createElement('div');
+        div.className = 'leading-relaxed break-words';
+        const col = line.lvl === 'ERR' ? 'text-[var(--error)] font-bold'
+          : line.lvl === 'WARN' ? 'text-[var(--warning)] font-bold'
+          : 'text-[var(--muted-foreground)]';
+        div.innerHTML = `<span class="text-[var(--muted-foreground)]">[${line.ts}]</span> <span class="${col}">${line.lvl}</span> <span>${line.msg}</span>`;
+        logBox.appendChild(div);
+      }
+      for (const line of u.logs) {
+        const tick = document.createElement('div');
+        tick.className = 'w-full h-2';
+        tick.style.background = line.lvl === 'ERR' ? 'var(--error)' : line.lvl === 'WARN' ? 'var(--warning)' : 'transparent';
+        strip.appendChild(tick);
+      }
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function renderParty() {
+      const tbody = document.getElementById('partyBody');
+      tbody.innerHTML = '';
+      for (const u of units) {
+        const tr = document.createElement('tr');
+        tr.className = 'border-b border-[var(--border)] hover:bg-[var(--background)] cursor-pointer';
+        if (u.id === selectedId) tr.classList.add('bg-[var(--background)]');
+        const col = u.state === 'error' ? 'var(--error)' : u.state === 'exited' ? 'var(--muted-foreground)' : 'var(--success)';
+        tr.innerHTML = `
+          <td class="py-2 px-2 font-bold">${u.name}</td>
+          <td class="py-2 px-2 text-[var(--muted-foreground)]">${u.cls}</td>
+          <td class="py-2 px-2"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm" style="background:${col}"></span>${u.state.toUpperCase()}</span></td>
+          <td class="py-2 px-2">${u.cpu.toFixed(1)}% · ${u.memText}</td>
+          <td class="py-2 px-2 text-[var(--link)]">${u.url || u.probe.label}</td>
+          <td class="py-2 px-2 text-right space-x-1">
+            <button data-m="revive" class="px-2 py-0.5 rounded border border-[var(--border)]">REVIVE</button>
+            <button data-m="ping" class="px-2 py-0.5 rounded border border-[var(--border)]">PING</button>
+          </td>`;
+        tr.onclick = (e) => {
+          selectedId = u.id;
+          if (e.target.dataset.m === 'revive') reviveUnit(u);
+          else if (e.target.dataset.m === 'ping') pingUnit(u);
+          renderSheet();
+          renderParty();
+        };
+        tbody.appendChild(tr);
+      }
+    }
+
+    // ---------- RPG Unit Actions ----------
+    function pingUnit(u) {
+      if (u.state === 'exited') {
+        u.probe = { ok: false, label: 'SLEEPING (Zzz)' };
+        u.pop = { text: 'Zzz...', until: performance.now() + 1800, ok: false };
+        return;
+      }
+      if (u.state === 'error') {
+        u.probe = { ok: false, label: '502 CRIT!' };
+        u.pop = { text: '502 BUG!', until: performance.now() + 2000, ok: false };
+        chip(180, 0.12, 'sawtooth');
+        return;
+      }
+      const ms = Math.floor(6 + Math.random() * 14);
+      u.probe = { ok: true, label: u.url ? `200 OK · ${ms}ms` : `READY · ${ms}ms` };
+      u.pop = { text: u.url ? `200 OK ${ms}ms` : 'HP FULL!', until: performance.now() + 2200, ok: true };
+      if (u.url && !pingedApps.has(u.id)) {
+        pingedApps.add(u.id);
+        awardXp(10, `PINGED ${u.name.toUpperCase()}`);
+        if (pingedApps.size === 3) awardXp(30, 'QUEST: PING 3 TOWNSFOLK');
+        updateQuests();
+      } else {
+        chip(660, 0.05);
+      }
+      setLog(`PING ${u.name} -> ${u.probe.label}`);
+      renderSheet();
+      renderParty();
+    }
+
+    function reviveUnit(u) {
+      const wasDown = u.state === 'error' || u.state === 'exited';
+      u.state = 'running';
+      u.hp = 100;
+      u.uptime = '2s';
+      u.cpu = 2.1;
+      u.logs.push({ lvl: 'INFO', ts: 'now', msg: `${u.name.toUpperCase()} revived! HP restored to 100/100.` });
+      if (u.id === activeBossId) {
+        activeBossId = null;
+        document.getElementById('bossBanner').classList.add('hidden');
+        awardXp(40, `SLAIN BUG ON ${u.name.toUpperCase()}`);
+      } else if (wasDown) {
+        awardXp(20, `WOKE ${u.name.toUpperCase()}`);
+      } else {
+        chip(520, 0.08);
+      }
+      pingUnit(u);
+      setLog(`REVIVED ${u.name.toUpperCase()}`);
+      renderSheet();
+      renderParty();
+    }
+
+    function sleepUnit(u) {
+      u.state = 'exited';
+      u.hp = 0;
+      u.cpu = 0;
+      u.uptime = 'OFF';
+      u.probe = { ok: false, label: 'ASLEEP' };
+      u.logs.push({ lvl: 'WARN', ts: 'now', msg: `${u.name} put to sleep by Sys-Knight.` });
+      const deps = units.filter(o => o.depends.includes(u.id) && o.state === 'running');
+      if (deps.length > 0) {
+        activeBossId = u.id;
+        document.getElementById('bossBanner').classList.remove('hidden');
+        document.getElementById('bossText').textContent =
+          `MANA CUT! ${u.name} asleep while ${deps.map(d => d.name).join(', ')} need link!`;
+        chip(160, 0.18, 'sawtooth');
+      }
+      setLog(`${u.name.toUpperCase()} ASLEEP`);
+      renderSheet();
+      renderParty();
+    }
+
+    // ---------- 16-Bit Pixel Overworld Renderer ----------
+    function pxRect(x, y, w, h, col) {
+      bctx.fillStyle = col;
+      bctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function drawPixelWorld(now) {
+      const sky = SKY_PAL[skyModes[skyIdx]];
+      const frame2 = Math.floor(now / 420) % 2;
+      const frame4 = Math.floor(now / 220) % 4;
+
+      // 1. Organic 16-Bit Shimmering Pixel Ocean (depth bands + animated wave crests)
+      pxRect(0, 0, VW, VH, sky.waterB);
+      pxRect(0, 0, VW, 150, sky.waterA);
+      // Dithered transition band between waterA and waterB
+      for (let dx = 0; dx < VW; dx += 4) {
+        pxRect(dx, 148, 2, 2, sky.waterB);
+        pxRect(dx + 2, 150, 2, 2, sky.waterA);
+      }
+      // Twinkling stars in upper sea reflection / sky at NIGHT
+      if (skyModes[skyIdx] === 'NIGHT') {
+        for (let sx = 12; sx < VW; sx += 29) {
+          const sy = (sx * 17) % 24 + 4;
+          const tw = ((sx + frame2) % 3) === 0;
+          pxRect(sx, sy, 1, 1, tw ? PAL.w : PAL.c);
+        }
+      }
+      // Shimmering 2-frame pixel wave crests
+      for (let wy = 10; wy < VH - 8; wy += 18) {
+        for (let wx = ((wy * 3) % 34) + 6; wx < VW - 10; wx += 38) {
+          const shift = ((wx + wy) % 2 === 0 ? frame2 : 1 - frame2) * 2;
+          pxRect(wx + shift, wy, 6, 1, sky.foam);
+          pxRect(wx + shift + 2, wy + 1, 2, 1, sky.foam);
+        }
+      }
+
+      // 2. Pixel Island Platform (Cliff, Sand, Dithered Grass Meadow)
+      const ix = 34, iy = 28, iw = 282, ih = 178;
+      // Animated coastline foam border
+      const foam = frame2 ? 2 : 1;
+      pxRect(ix - 3 - foam, iy - 1, iw + 6 + foam * 2, ih + 14 + foam, sky.foam);
+      // Dark ink outer island border
+      pxRect(ix - 2, iy - 2, iw + 4, ih + 14, PAL.k);
+      // Cliff masonry base
+      pxRect(ix, iy + ih - 4, iw, 14, sky.cliff);
+      for (let cx = ix + 6; cx < ix + iw - 4; cx += 14) {
+        pxRect(cx, iy + ih, 1, 8, PAL.k);
+        pxRect(cx + 3, iy + ih + 2, 6, 2, sky.sandShade);
+      }
+      // Sandy beach terrace
+      pxRect(ix, iy, iw, ih, sky.sand);
+      pxRect(ix, iy + ih - 6, iw, 6, sky.sandShade);
+      // Lush meadow grass (inset)
+      pxRect(ix + 7, iy + 7, iw - 14, ih - 16, PAL.k);
+      pxRect(ix + 8, iy + 8, iw - 16, ih - 18, sky.grassA);
+      // Pixel grass checker texture & flower tufts
+      for (let gy = iy + 12; gy < iy + ih - 16; gy += 12) {
+        for (let gx = ix + 14; gx < ix + iw - 18; gx += 16) {
+          if (((gx + gy) % 24) === 0) pxRect(gx, gy, 3, 2, sky.grassB);
+          if (((gx * 7 + gy) % 19) === 0) {
+            pxRect(gx + 5, gy + 3, 2, 2, sky.grassC);
+            if (((gx + gy) % 3) === 0) pxRect(gx + 6, gy + 2, 1, 1, PAL.y);
+          }
+        }
+      }
+
+      // 3. Wooden Pixel Dry-Dock Pier (Bottom Right)
+      const px = 276, py = 174;
+      pxRect(px - 1, py - 1, 84, 34, PAL.k);
+      pxRect(px, py, 82, 32, PAL.T);
+      for (let pl = px + 6; pl < px + 80; pl += 8) {
+        pxRect(pl, py, 1, 32, PAL.m);
+      }
+      // Pier posts + glowing harbor lantern
+      for (const postX of [px + 2, px + 38, px + 76]) {
+        pxRect(postX - 1, py + 28, 5, 8, PAL.k);
+        pxRect(postX, py + 28, 3, 7, PAL.m);
+      }
+      // Pier lantern post
+      pxRect(px + 3, py - 8, 2, 8, PAL.k);
+      pxRect(px + 2, py - 10, 4, 3, frame2 ? PAL.y : PAL.o);
+
+      // 4. Pixel Cobblestone Paths (Manhatten / L-shaped retro RPG paths!)
+      for (const u of units) {
+        for (const depId of u.depends) {
+          const dep = units.find(x => x.id === depId);
+          if (!dep) continue;
+          const broken = dep.state !== 'running' || u.state === 'error';
+          const x1 = dep.vx, y1 = dep.vy + 4;
+          const x2 = u.vx, y2 = u.vy + 4;
+          const midX = Math.round((x1 + x2) / 2);
+
+          const drawSeg = (ax, ay, bx, by) => {
+            const rx = Math.min(ax, bx) - 3;
+            const ry = Math.min(ay, by) - 3;
+            const rw = Math.abs(bx - ax) + 6;
+            const rh = Math.abs(by - ay) + 6;
+            pxRect(rx - 1, ry - 1, rw + 2, rh + 2, PAL.k);
+            pxRect(rx, ry, rw, rh, broken ? PAL.r : sky.roadDark);
+            pxRect(rx + 1, ry + 1, rw - 2, rh - 2, broken ? PAL.O : sky.road);
+          };
+          drawSeg(x1, y1, midX, y1);
+          drawSeg(midX, y1, midX, y2);
+          drawSeg(midX, y2, x2, y2);
+        }
+      }
+
+      // 5. Pixel Courier Bots along L-shaped roads
+      for (const c of couriers) {
+        const from = units.find(x => x.id === c.from);
+        const to = units.find(x => x.id === c.to);
+        if (!from || !to || from.state !== 'running' || to.state !== 'running') continue;
+        c.t = (c.t + c.speed) % 1;
+        const x1 = from.vx, y1 = from.vy + 4;
+        const x2 = to.vx, y2 = to.vy + 4;
+        const mx = Math.round((x1 + x2) / 2);
+        let cx, cy;
+        if (c.t < 0.33) {
+          const k = c.t / 0.33;
+          cx = x1 + (mx - x1) * k; cy = y1;
+        } else if (c.t < 0.66) {
+          const k = (c.t - 0.33) / 0.33;
+          cx = mx; cy = y1 + (y2 - y1) * k;
+        } else {
+          const k = (c.t - 0.66) / 0.34;
+          cx = mx + (x2 - mx) * k; cy = y2;
+        }
+        drawSprite(SPRITES.courier, cx, cy + 2, 1, { r: c.color, R: PAL.d });
+      }
+
+      // 6. Pixel Trees
+      for (const tr of trees) {
+        drawSprite(SPRITES[tr.kind], Math.round(tr.nx * VW), Math.round(tr.ny * VH), 1);
+      }
+
+      // 7. Pixel Lighthouse Scan Beam
+      if (scanPulse && scanPulse.active) {
+        scanPulse.r += 4;
+        const lh = units.find(x => x.id === 'bob');
+        const ox = lh ? lh.vx : VW / 2;
+        const oy = lh ? lh.vy - 18 : VH / 2;
+        // Draw pixel ring dots
+        for (let a = 0; a < Math.PI * 2; a += 0.12) {
+          const rx = Math.round(ox + Math.cos(a) * scanPulse.r);
+          const ry = Math.round(oy + Math.sin(a) * scanPulse.r);
+          pxRect(rx, ry, 2, 2, PAL.y);
+        }
+        for (const u of units) {
+          if (scanPulse.hit.has(u.id)) continue;
+          if (Math.hypot(u.vx - ox, u.vy - oy) <= scanPulse.r) {
+            scanPulse.hit.add(u.id);
+            pingUnit(u);
+          }
+        }
+        if (scanPulse.r > 360) scanPulse = null;
+      }
+
+      // 8. Depth-sorted Pixel Buildings + Animated Sprites
+      const sorted = [...units].sort((a, b) => a.vy - b.vy);
+      for (const u of sorted) {
+        const shakeX = u.state === 'error' && frame4 % 2 === 0 ? 1 : 0;
+        const bx = u.vx + shakeX;
+        const by = u.vy + (u.sprite === 'tugboat' ? (frame2 ? 1 : 0) : 0);
+
+        // Selection Cursor Triangle above selected unit
+        if (u.id === selectedId) {
+          const cy = by - 33 + (frame2 ? 1 : 0);
+          pxRect(bx - 3, cy - 3, 7, 1, PAL.k);
+          pxRect(bx - 2, cy - 2, 5, 1, PAL.y);
+          pxRect(bx - 1, cy - 1, 3, 1, PAL.y);
+          pxRect(bx, cy, 1, 1, PAL.y);
+        }
+
+        // Ground shadow
+        pxRect(bx - 10, by + 1, 20, 3, 'rgba(24, 20, 37, 0.35)');
+
+        const override = { a: u.state === 'running' ? sky.windowLit : PAL.d };
+        drawSprite(SPRITES[u.sprite], bx, by + 2, 1, override);
+
+        // Animated pixel details per landmark
+        if (u.id === 'finance' && u.state === 'running') {
+          const coinFrames = [SPRITES.coin0, SPRITES.coin1, SPRITES.coin2, SPRITES.coin1];
+          drawSprite(coinFrames[frame4], bx, by - 21 - (frame2 ? 1 : 0), 1);
+        }
+        if (u.id === 'mariadb' && u.state === 'running' && frame2) {
+          pxRect(bx - 2, by - 14, 1, 1, PAL.w);
+          pxRect(bx + 2, by - 12, 1, 1, PAL.w);
+        }
+        if (u.id === 'habits' && u.state === 'running' && Math.random() < 0.08) {
+          particles.push({ x: bx + 6, y: by - 22, vy: -0.25, life: 1, col: PAL.w });
+        }
+        if (u.state === 'error') {
+          drawSprite(SPRITES.boss, bx, by - 24 + (frame2 ? 1 : 0), 1);
+        }
+      }
+
+      // Pixel smoke particles
+      particles = particles.filter(p => p.life > 0);
+      for (const p of particles) {
+        p.y += p.vy; p.life -= 0.025;
+        pxRect(p.x, p.y, 2, 2, p.col);
+      }
+
+      // Optional Sky Tint
+      if (sky.tint) {
+        bctx.fillStyle = sky.tint;
+        bctx.fillRect(0, 0, VW, VH);
+      }
+
+      // 9. Upscale Pixel Buffer to Main Canvas cleanly (Crisp Pixels!)
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(buf, 0, 0, VW, VH, 0, 0, cw, ch);
+
+      // 10. Draw Crisp 12px UI Nameplates & Floating Badges over Upscaled Pixel World
+      const sx = cw / VW;
+      const sy = ch / VH;
+      for (const u of sorted) {
+        const cx = u.vx * sx;
+        const cy = u.vy * sy;
+        const isSel = u.id === selectedId;
+        const label = u.port ? `${u.name}:${u.port}` : u.name;
+
+        ctx.font = 'bold 12px monospace';
+        const tw = ctx.measureText(label).width + 12;
+        const lx = Math.round(cx - tw / 2);
+        const ly = Math.round(cy + 8);
+
+        ctx.fillStyle = PAL.k;
+        ctx.fillRect(lx - 2, ly - 2, tw + 4, 21);
+        ctx.fillStyle = isSel ? '#ffe64d' : '#181425';
+        ctx.fillRect(lx, ly, tw, 17);
+
+        ctx.fillStyle = isSel ? '#181425' : '#f1f5f9';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, cx, ly + 9);
+
+        if (u.pop && u.pop.until > now) {
+          const bw = ctx.measureText(u.pop.text).width + 12;
+          const bx = Math.round(cx - bw / 2);
+          const by = Math.round(cy - 34 * sy);
+          ctx.fillStyle = PAL.k;
+          ctx.fillRect(bx - 2, by - 2, bw + 4, 22);
+          ctx.fillStyle = u.pop.ok ? '#5ee86b' : '#ff4d4d';
+          ctx.fillRect(bx, by, bw, 18);
+          ctx.fillStyle = '#181425';
+          ctx.fillText(u.pop.text, cx, by + 9);
+        }
+      }
+
+      requestAnimationFrame(drawPixelWorld);
+    }
+
+    // ---------- Canvas Pointer Interaction ----------
+    function posInVirtual(e) {
+      const r = canvas.getBoundingClientRect();
+      return {
+        vx: ((e.clientX - r.left) / r.width) * VW,
+        vy: ((e.clientY - r.top) / r.height) * VH,
+        px: e.clientX - r.left,
+        py: e.clientY - r.top
+      };
+    }
+
+    function hitUnit(vx, vy) {
+      for (let i = units.length - 1; i >= 0; i--) {
+        if (Math.abs(units[i].vx - vx) <= 16 && vy >= units[i].vy - 28 && vy <= units[i].vy + 10) {
+          return units[i];
+        }
+      }
+      return null;
+    }
+
+    const radial = document.getElementById('radialMenu');
+    function hideRadial() { radial.classList.add('hidden'); radialTarget = null; }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button === 2) return;
+      hideRadial();
+      const pos = posInVirtual(e);
+      const u = hitUnit(pos.vx, pos.vy);
+      if (u) {
+        selectedId = u.id;
+        if (u.id === 'backup-sync' && !skiffChecked) {
+          skiffChecked = true;
+          awardXp(30, 'CHECKED SKIFF');
+          updateQuests();
+        }
+        dragging = u;
+        dragOff = { x: u.vx - pos.vx, y: u.vy - pos.vy };
+        chip(440, 0.04);
+        renderSheet();
+        renderParty();
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const pos = posInVirtual(e);
+      dragging.vx = Math.round(Math.max(24, Math.min(VW - 24, pos.vx + dragOff.x)));
+      dragging.vy = Math.round(Math.max(36, Math.min(VH - 24, pos.vy + dragOff.y)));
+      dragging.nx = dragging.vx / VW;
+      dragging.ny = dragging.vy / VH;
+    });
+
+    window.addEventListener('pointerup', () => { dragging = null; });
+
+    canvas.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const pos = posInVirtual(e);
+      const u = hitUnit(pos.vx, pos.vy);
+      if (!u) { hideRadial(); return; }
+      selectedId = u.id;
+      radialTarget = u;
+      renderSheet();
+      document.getElementById('radialCenter').textContent = u.name;
+      const cx = (u.vx / VW) * cw;
+      const cy = (u.vy / VH) * ch;
+      radial.style.left = `${Math.max(112, Math.min(cw - 112, cx))}px`;
+      radial.style.top = `${Math.max(112, Math.min(ch - 112, cy))}px`;
+      radial.classList.remove('hidden');
+      chip(587, 0.04);
+    });
+
+    radial.querySelectorAll('button[data-radial]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!radialTarget) return;
+        const act = btn.dataset.radial;
+        if (act === 'probe') pingUnit(radialTarget);
+        else if (act === 'restart') reviveUnit(radialTarget);
+        else if (act === 'toggle') {
+          if (radialTarget.state === 'exited') reviveUnit(radialTarget);
+          else if (!radialTarget.protected) sleepUnit(radialTarget);
+          else setLog(`${radialTarget.name} SEALED — HOLD CORE SEAL IN SHEET`);
+        }
+        hideRadial();
+      });
+    });
+
+    // ---------- Toolbar Wiring ----------
+    document.getElementById('btnSky').onclick = (e) => {
+      skyIdx = (skyIdx + 1) % skyModes.length;
+      e.target.textContent = skyModes[skyIdx];
+      chip(600, 0.05);
+    };
+
+    document.getElementById('btnCrt').onclick = (e) => {
+      crtOn = !crtOn;
+      document.getElementById('crtLayer').classList.toggle('hidden', !crtOn);
+      e.target.textContent = crtOn ? 'CRT: ON' : 'CRT: OFF';
+      chip(500, 0.04);
+    };
+
+    document.getElementById('btnViewWorld').onclick = () => {
+      document.getElementById('canvasWrap').classList.remove('hidden');
+      document.getElementById('partyWrap').classList.add('hidden');
+      document.getElementById('btnViewWorld').className = 'px-2.5 py-1 text-xs font-mono font-bold rounded bg-[var(--primary)] text-[var(--primary-foreground)] transition';
+      document.getElementById('btnViewParty').className = 'px-2.5 py-1 text-xs font-mono font-bold rounded text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition';
+      resize();
+    };
+    document.getElementById('btnViewParty').onclick = () => {
+      document.getElementById('canvasWrap').classList.add('hidden');
+      document.getElementById('partyWrap').classList.remove('hidden');
+      document.getElementById('btnViewParty').className = 'px-2.5 py-1 text-xs font-mono font-bold rounded bg-[var(--primary)] text-[var(--primary-foreground)] transition';
+      document.getElementById('btnViewWorld').className = 'px-2.5 py-1 text-xs font-mono font-bold rounded text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition';
+      renderParty();
+    };
+
+    document.getElementById('btnScan').onclick = () => {
+      scanPulse = { r: 6, hit: new Set(), active: true };
+      chip(880, 0.12, 'square', 0.03);
+    };
+
+    document.getElementById('btnBoss').onclick = () => {
+      const target = units.find(u => u.id === 'habits') || units[3];
+      target.state = 'error';
+      target.hp = 24;
+      target.cpu = 14.5;
+      target.probe = { ok: false, label: '502 BOSS!' };
+      target.logs.push({ lvl: 'ERR', ts: 'now', msg: 'BUG BOSS SPAWNED: ECONNREFUSED 172.18.0.2:3306' });
+      target.logs.push({ lvl: 'ERR', ts: 'now', msg: 'UnhandledRejection at habits/src/server.js:42' });
+      activeBossId = target.id;
+      selectedId = target.id;
+      document.getElementById('bossBanner').classList.remove('hidden');
+      document.getElementById('bossText').textContent = `GLITCH STORM attacking ${target.name.toUpperCase()}! Cast REVIVE (+40 XP).`;
+      chip(160, 0.18, 'sawtooth', 0.04);
+      setLog(`BOSS ATTACK ON ${target.name.toUpperCase()}!`);
+      renderSheet();
+      renderParty();
+    };
+
+    document.getElementById('btnFocusBoss').onclick = () => {
+      if (activeBossId) selectedId = activeBossId;
+      renderSheet();
+    };
+
+    document.getElementById('btnSound').onclick = (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? '8-BIT SFX: ON' : '8-BIT SFX: OFF';
+      if (soundOn) chipFanfare();
+    };
+
+    document.getElementById('actRestart').onclick = () => reviveUnit(units.find(x => x.id === selectedId));
+    document.getElementById('actProbe').onclick = () => pingUnit(units.find(x => x.id === selectedId));
+    document.getElementById('actPower').onclick = () => {
+      const u = units.find(x => x.id === selectedId);
+      u.state === 'exited' ? reviveUnit(u) : sleepUnit(u);
+    };
+
+    // Guarded Seal Hold
+    let holdTimer = null, holdStart = 0;
+    const holdBtn = document.getElementById('btnHoldGuard');
+    const holdProg = document.getElementById('holdProgress');
+    function stopHold() {
+      if (holdTimer) cancelAnimationFrame(holdTimer);
+      holdTimer = null;
+      holdProg.style.width = '0%';
+    }
+    holdBtn.addEventListener('pointerdown', () => {
+      holdStart = performance.now();
+      function step(t) {
+        const pct = Math.min(100, ((t - holdStart) / 1200) * 100);
+        holdProg.style.width = `${pct}%`;
+        if (pct >= 100) {
+          stopHold();
+          sleepUnit(units.find(x => x.id === selectedId));
+        } else {
+          holdTimer = requestAnimationFrame(step);
+        }
+      }
+      holdTimer = requestAnimationFrame(step);
+    });
+    holdBtn.addEventListener('pointerup', stopHold);
+    holdBtn.addEventListener('pointerleave', stopHold);
+
+    // Log filters
+    document.querySelectorAll('.lvl-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        logFilter = btn.dataset.lvl;
+        document.querySelectorAll('.lvl-btn').forEach(x => {
+          const active = x.dataset.lvl === logFilter;
+          x.className = active
+            ? 'lvl-btn px-2 py-0.5 text-xs rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-bold'
+            : 'lvl-btn px-2 py-0.5 text-xs rounded border border-[var(--border)] text-[var(--muted-foreground)]';
+        });
+        renderSheet();
+      });
+    });
+
+    // Boot
+    resize();
+    updateQuests();
+    renderSheet();
+    renderParty();
+    requestAnimationFrame(drawPixelWorld);
+  </script>
+</body>
+</html>
