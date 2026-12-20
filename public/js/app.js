@@ -22,7 +22,6 @@ const renderers = {
 
 const state = {
   adapter: 'mock',
-  readOnly: true,
   envs: [],
   activeEnv: 'all',
   units: [],
@@ -432,12 +431,10 @@ async function probeAll() {
 async function refreshSector() {
   const snap = await getSector(state.activeEnv);
   state.adapter = snap.adapter;
-  state.readOnly = snap.readOnly;
   state.envs = snap.envs;
   state.units = snap.units;
 
   el('adapterPill').textContent = `adapter: ${snap.adapter}`;
-  el('readOnlyPill').classList.toggle('hidden', !snap.readOnly);
   renderEnvSelect();
 
   if (state.selectedId) {

@@ -1,5 +1,5 @@
 # Multi-stage production build for Docker Quest (Read-Only App)
-FROM node:22-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -9,7 +9,7 @@ COPY tsconfig.json ./
 COPY src ./src
 RUN npm run build
 
-FROM node:22-bookworm-slim
+FROM node:26-bookworm-slim
 
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -22,7 +22,6 @@ RUN mkdir -p /app/data && chown -R node:node /app/data
 
 ENV NODE_ENV=production
 ENV PORT=9005
-ENV READ_ONLY=true
 ENV ADAPTER=auto
 ENV SQLITE_PATH=/app/data/docker-quest.sqlite
 

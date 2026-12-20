@@ -5,7 +5,6 @@ export type AdapterMode = 'auto' | 'portainer' | 'socket' | 'mock';
 
 export interface AppConfig {
   port: number;
-  readOnly: boolean;
   adapter: AdapterMode;
   portainerUrl: string;
   portainerUser: string;
@@ -25,7 +24,6 @@ function parseAdapter(raw: string | undefined): AdapterMode {
 export function loadConfig(): AppConfig {
   return {
     port: Number(process.env.PORT) || 9005,
-    readOnly: (process.env.READ_ONLY ?? 'true').trim().toLowerCase() !== 'false',
     adapter: parseAdapter(process.env.ADAPTER),
     portainerUrl: (process.env.PORTAINER_URL ?? '').trim().replace(/\/+$/, ''),
     portainerUser: (process.env.PORTAINER_USER ?? '').trim(),

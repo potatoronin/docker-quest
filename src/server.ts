@@ -16,7 +16,7 @@ export function createApp() {
   const cfg = loadConfig();
   const store = new QuestStore(cfg.sqlitePath);
   const adapter = createAdapter(cfg);
-  const sector = new SectorService(adapter, store, cfg.readOnly);
+  const sector = new SectorService(adapter, store);
   const probes = new ProbeService(adapter, store);
 
   const inspectedLogsSet = new Set<string>();
@@ -29,7 +29,6 @@ export function createApp() {
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
-      readOnly: cfg.readOnly,
       adapter: adapter.kind,
       uptimeSec: Math.round(process.uptime()),
     });
@@ -139,11 +138,7 @@ export function createApp() {
   });
 
   app.post('/api/containers/:env/:id/action', (_req, res) => {
-    if (cfg.readOnly) {
-      res.status(403).json({ error: 'Read-only mode is enabled (READ_ONLY=true). Container mutations are disabled.' });
-      return;
-    }
-    res.status(501).json({ error: 'Container lifecycle mutations are planned for Iteration 2.' });
+    res.status(403).json({ error: 'Read-only app: container mutations are not enabled yet.' });
   });
 
   app.put('/api/layout/position', (req, res) => {
@@ -205,7 +200,7 @@ const isEntrypoint = process.argv[1] && path.resolve(process.argv[1]) === fileUR
 if (isEntrypoint) {
   const { app, cfg, store, adapter } = createApp();
   const server = app.listen(cfg.port, () => {
-    console.log(`Docker Quest listening on http://0.0.0.0:${cfg.port} (adapter=${adapter.kind}, readOnly=${cfg.readOnly})`);
+    console.log(`Docker Quest listening on http://0.0.0.0:${cfg.port} (adapter=${adapter.kind})`);
   });
 
   const shutdown = () => {

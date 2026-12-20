@@ -4,7 +4,7 @@
 
 | Layer | Choice | Rationale |
 |---|---|---|
-| **Runtime & Backend** | **Node.js 22+ / TypeScript / Express 5** | Matches `bob` (TS + Express) and `habits`/`personal-finance` (Express 5 + Node); clean Docker build |
+| **Runtime & Backend** | **Node.js 26+ / TypeScript / Express 5** | Matches `bob` (TS + Express) and `habits`/`personal-finance` (Express 5 + Node); clean Docker build |
 | **Real-Time Transport** | **WebSockets (`ws`) + SSE** | WebSocket for multiplexed canvas telemetry ticks & interactive log streaming; SSE fallback for simple log tailing |
 | **Container Adapter** | **Portainer REST/Docker Proxy + Docker Socket** | Reuses proven `bob` Portainer pattern (`PORTAINER_URL`, `PORTAINER_USER`, `PORTAINER_PASS`) with optional direct socket mode |
 | **Database** | **SQLite (`better-sqlite3` or `node:sqlite`) + optional MariaDB (`mysql2`)** | Zero-setup local dev; seamless shared LAN DB option |

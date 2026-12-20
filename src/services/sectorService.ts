@@ -65,7 +65,6 @@ export class SectorService {
   constructor(
     private readonly adapter: DockerAdapter,
     private readonly store: QuestStore,
-    private readonly readOnly: boolean,
   ) {}
 
   private async getCachedStats(envId: string, containerId: string, state: string) {
@@ -91,7 +90,6 @@ export class SectorService {
 
   async getSectorSnapshot(envFilter?: string): Promise<{
     adapter: string;
-    readOnly: boolean;
     envs: DockerEnv[];
     units: ContainerUnit[];
     fetchedAt: string;
@@ -170,7 +168,6 @@ export class SectorService {
 
     return {
       adapter: this.adapter.kind,
-      readOnly: this.readOnly,
       envs,
       units,
       fetchedAt: new Date().toISOString(),
