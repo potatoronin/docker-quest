@@ -2,6 +2,8 @@
 
 **Docker Quest** is a gamified Docker host administration and observability app. It delivers standard Docker host admin workflows—listing containers across environments, checking app health/links, inspecting configs, and tailing logs—through a **high-craft visual and interactive experience** rather than a static CRUD table.
 
+![Harbor Town sketch](specs/harbour-sketch.png)
+
 > **Design Thesis:** Infrastructure admin tools don't have to feel like spreadsheets. Every container is a living unit in an interactive Dockyard; CPU/RAM/network traffic drives real-time motion, log errors spark visible alerts, and routine maintenance becomes fast, tactile, and rewarding—without ever slowing down a real debugging workflow.
 
 ## Run Locally (Read-Only Iteration 1)
@@ -22,23 +24,17 @@ Copy `.env.example` to `.env` to configure:
 
 ## Docker
 
-Build, remove any existing container, and start fresh:
+Pull the published image and run it:
 
 ```bash
-./deploy.sh
-```
-
-Or run manually (override `PORT` / `DATA_DIR` as needed):
-
-```bash
-docker build -t docker-quest .
+docker pull tomanwalker/docker-quest:latest
 docker rm -f docker-quest || true
 docker run -d \
   --restart=always --memory=256m \
   --name docker-quest -p 9012:9012 \
   -v /var/run/docker.sock:/var/run/docker.sock:ro \
   -v "$HOME/docker/docker-quest:/app/data" \
-  docker-quest
+  tomanwalker/docker-quest:latest
 ```
 
 Or pass `PORTAINER_URL`, `PORTAINER_USER`, and `PORTAINER_PASS` instead of mounting the Docker socket.
