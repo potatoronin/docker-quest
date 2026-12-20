@@ -12,21 +12,32 @@ npm run build
 npm start
 ```
 
-Open `http://localhost:9005`. With no Portainer credentials or local Docker socket, the app automatically runs in `mock` mode so you can explore both switchable themes (**Harbor Town** and **Retro Game DX**), probes, logs, and secret-masked inspection.
+Open `http://localhost:9012`. With no Portainer credentials or local Docker socket, the app automatically runs in `mock` mode so you can explore both switchable themes (**Harbor Town** and **Retro Game DX**), probes, logs, and secret-masked inspection.
 
 Copy `.env.example` to `.env` to configure:
+- `PORT=9012`
 - `ADAPTER=auto | portainer | socket | mock`
 - `PORTAINER_URL`, `PORTAINER_USER`, `PORTAINER_PASS` for Portainer-backed multi-host discovery
 - `DOCKER_HOST=unix:///var/run/docker.sock` (or `tcp://...`) for direct Docker Engine access
 
 ## Docker
 
+Build, remove any existing container, and start fresh:
+
+```bash
+./deploy.sh
+```
+
+Or run manually (override `PORT` / `DATA_DIR` as needed):
+
 ```bash
 docker build -t docker-quest .
-docker run -d --name docker-quest \
-  -p 9005:9005 \
-  -v docker-quest-data:/app/data \
+docker rm -f docker-quest || true
+docker run -d \
+  --restart=always --memory=256m \
+  --name docker-quest -p 9012:9012 \
   -v /var/run/docker.sock:/var/run/docker.sock:ro \
+  -v "$HOME/docker/docker-quest:/app/data" \
   docker-quest
 ```
 

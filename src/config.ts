@@ -23,7 +23,7 @@ function parseAdapter(raw: string | undefined): AdapterMode {
 
 export function loadConfig(): AppConfig {
   return {
-    port: Number(process.env.PORT) || 9005,
+    port: Number(process.env.PORT) || 9012,
     adapter: parseAdapter(process.env.ADAPTER),
     portainerUrl: (process.env.PORTAINER_URL ?? '').trim().replace(/\/+$/, ''),
     portainerUser: (process.env.PORTAINER_USER ?? '').trim(),
