@@ -1,0 +1,23 @@
+{
+  "name": "docker-quest",
+  "version": "0.1.0",
+  "description": "Gamified read-only Docker host administration and observability command deck",
+  "type": "module",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node --no-warnings dist/server.js",
+    "dev": "npx tsx --no-warnings --watch src/server.ts",
+    "test": "node --no-warnings --test dist/**/*.test.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.13.10",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

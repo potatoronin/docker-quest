@@ -4,6 +4,36 @@
 
 > **Design Thesis:** Infrastructure admin tools don't have to feel like spreadsheets. Every container is a living unit in an interactive Dockyard; CPU/RAM/network traffic drives real-time motion, log errors spark visible alerts, and routine maintenance becomes fast, tactile, and rewarding—without ever slowing down a real debugging workflow.
 
+## Run Locally (Read-Only Iteration 1)
+
+```bash
+npm install
+npm run build
+npm start
+```
+
+Open `http://localhost:9005`. With no Portainer credentials or local Docker socket, the app automatically runs in `mock` mode so you can explore both switchable themes (**Harbor Town** and **Retro Game DX**), probes, logs, and secret-masked inspection.
+
+Copy `.env.example` to `.env` to configure:
+- `READ_ONLY=true` (default — mutation endpoints return `403`)
+- `ADAPTER=auto | portainer | socket | mock`
+- `PORTAINER_URL`, `PORTAINER_USER`, `PORTAINER_PASS` for Portainer-backed multi-host discovery
+- `DOCKER_HOST=unix:///var/run/docker.sock` (or `tcp://...`) for direct Docker Engine access
+
+## Docker
+
+```bash
+docker build -t docker-quest .
+docker run -d --name docker-quest \
+  -p 9005:9005 \
+  -v docker-quest-data:/app/data \
+  -v /var/run/docker.sock:/var/run/docker.sock:ro \
+  -e READ_ONLY=true \
+  docker-quest
+```
+
+Or pass `PORTAINER_URL`, `PORTAINER_USER`, and `PORTAINER_PASS` instead of mounting the Docker socket.
+
 ---
 
 ## Specification Index

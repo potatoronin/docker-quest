@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Docker Quest — Read-Only Command Deck</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="theme-harbor">
+  <div class="app-shell">
+    <!-- TOP HUD -->
+    <header class="hud-bar card">
+      <div class="brand">
+        <div class="brand-badge" id="brandBadge">⚓</div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <span class="brand-title" id="brandTitle">Docker Quest</span>
+            <span class="pill pill-ro" id="readOnlyPill">READ-ONLY</span>
+            <span class="pill pill-mono" id="adapterPill">adapter: ...</span>
+          </div>
+          <div class="brand-sub">Drag units · Click to inspect · Right-click for Action Ring · Ctrl+K to jump</div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <select id="envSelect" class="ctrl-select" aria-label="Environment">
+          <option value="all">All Sectors</option>
+        </select>
+
+        <div class="segmented" role="group" aria-label="Theme switcher">
+          <button id="btnThemeHarbor" class="seg-btn active" type="button">Harbor</button>
+          <button id="btnThemeRetro" class="seg-btn" type="button">Retro DX</button>
+        </div>
+
+        <div class="segmented" role="group" aria-label="View switcher">
+          <button id="btnViewWorld" class="seg-btn active" type="button">World</button>
+          <button id="btnViewMatrix" class="seg-btn" type="button">Matrix</button>
+        </div>
+
+        <button id="btnSky" class="ctrl-btn" type="button">☀️ Day</button>
+        <button id="btnCrt" class="ctrl-btn hidden" type="button">CRT: ON</button>
+        <button id="btnProbeAll" class="ctrl-btn ctrl-accent" type="button">🔦 Hail All</button>
+        <button id="btnResetLayout" class="ctrl-btn" type="button">Tidy</button>
+        <button id="btnPalette" class="ctrl-btn" type="button">⌘K</button>
+        <button id="btnSound" class="ctrl-btn" type="button">🔔 Off</button>
+      </div>
+
+      <div class="xp-box">
+        <div class="xp-meta">
+          <span id="rankLabel">Lv 1 · Deckhand</span>
+          <span id="xpValue" class="mono accent">0 XP</span>
+        </div>
+        <div class="xp-track">
+          <div id="xpBar" class="xp-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace">
+      <!-- LEFT: WORLD CANVAS OR MATRIX VIEW -->
+      <section class="stage card">
+        <div id="canvasWrap" class="canvas-wrap">
+          <canvas id="worldCanvas"></canvas>
+          <div id="crtLayer" class="crt-overlay hidden"></div>
+
+          <div class="stage-legend">
+            <span class="legend-chip" id="legendFlow">🚚 Trucks = depends</span>
+            <span class="legend-chip" id="legendHealth">💨 Smoke = running · ⛈️ Cloud = issue</span>
+          </div>
+
+          <div id="toastLayer" class="toast-layer"></div>
+
+          <!-- Radial Action Wheel -->
+          <div id="radialMenu" class="radial-menu hidden">
+            <div class="radial-center mono" id="radialCenter">unit</div>
+            <button data-radial="logs" class="radial-btn radial-n" type="button">Logs</button>
+            <button data-radial="probe" class="radial-btn radial-e" type="button">Hail</button>
+            <button data-radial="inspect" class="radial-btn radial-s" type="button">Inspect</button>
+            <button data-radial="open" class="radial-btn radial-w" type="button">Open ↗</button>
+          </div>
+        </div>
+
+        <div id="matrixWrap" class="matrix-wrap hidden">
+          <div class="matrix-toolbar">
+            <input id="matrixSearch" class="ctrl-input" type="search" placeholder="Filter containers, image, port, tier..." />
+            <select id="matrixState" class="ctrl-select">
+              <option value="all">All States</option>
+              <option value="running">Running</option>
+              <option value="exited">Exited</option>
+              <option value="paused">Paused</option>
+            </select>
+          </div>
+          <div class="table-scroll">
+            <table class="matrix-table">
+              <thead>
+                <tr>
+                  <th>Container</th>
+                  <th>Sector</th>
+                  <th>Role</th>
+                  <th>State</th>
+                  <th>CPU / RAM</th>
+                  <th>Endpoint / Probe</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="matrixBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: INSPECTOR & LOG THEATRE -->
+      <aside class="inspector card">
+        <div class="insp-header">
+          <div class="insp-title-wrap">
+            <div class="insp-name-row">
+              <span id="selDot" class="status-dot"></span>
+              <h2 id="selName" class="mono">Select a unit</h2>
+              <span id="selTier" class="pill">—</span>
+            </div>
+            <div id="selMeta" class="insp-sub mono"></div>
+          </div>
+          <span id="selProbeBadge" class="pill mono">—</span>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-label">CPU</div>
+            <div id="selCpu" class="stat-value mono">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Memory</div>
+            <div id="selMem" class="stat-value mono">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Status</div>
+            <div id="selStatus" class="stat-value mono">—</div>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button id="actProbe" class="ctrl-btn ctrl-accent" type="button">Hail App</button>
+          <a id="actOpenApp" class="ctrl-btn hidden" target="_blank" rel="noopener">Open App ↗</a>
+          <a id="actPortainer" class="ctrl-btn hidden" target="_blank" rel="noopener">Portainer ↗</a>
+          <button id="actRoInfo" class="ctrl-btn ctrl-disabled" type="button" title="READ_ONLY=true disables Start/Stop/Restart">🔒 Read-Only</button>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tab-bar">
+          <button data-tab="logs" class="tab-btn active" type="button">Logs</button>
+          <button data-tab="inspect" class="tab-btn" type="button">Inspect</button>
+          <button data-tab="bookmarks" class="tab-btn" type="button">Saved</button>
+        </div>
+
+        <!-- LOGS TAB -->
+        <div id="tabLogs" class="tab-panel">
+          <div class="log-toolbar">
+            <div class="log-levels">
+              <button data-lvl="ALL" class="lvl-btn active" type="button">ALL</button>
+              <button data-lvl="ERR" class="lvl-btn" type="button">ERR</button>
+              <button data-lvl="WARN" class="lvl-btn" type="button">WARN</button>
+            </div>
+            <input id="logSearch" class="ctrl-input log-search" type="search" placeholder="Filter logs..." />
+            <button id="btnLiveLogs" class="ctrl-btn" type="button">● Live</button>
+          </div>
+          <div class="log-body">
+            <div id="logLines" class="log-lines mono"></div>
+            <div id="heatStrip" class="heat-strip" title="Error/Warn heat strip"></div>
+          </div>
+        </div>
+
+        <!-- INSPECT TAB -->
+        <div id="tabInspect" class="tab-panel hidden inspect-scroll">
+          <div class="inspect-section">
+            <h3>Command &amp; Networks</h3>
+            <div id="inspCmd" class="mono inspect-code">—</div>
+            <div id="inspNetworks" class="tag-list"></div>
+          </div>
+          <div class="inspect-section">
+            <h3>Ports</h3>
+            <div id="inspPorts" class="kv-list mono"></div>
+          </div>
+          <div class="inspect-section">
+            <h3>Mounts</h3>
+            <div id="inspMounts" class="kv-list mono"></div>
+          </div>
+          <div class="inspect-section">
+            <h3>Environment (secrets masked)</h3>
+            <div id="inspEnv" class="kv-list mono"></div>
+          </div>
+          <div class="inspect-section">
+            <h3>Labels</h3>
+            <div id="inspLabels" class="kv-list mono"></div>
+          </div>
+        </div>
+
+        <!-- BOOKMARKS TAB -->
+        <div id="tabBookmarks" class="tab-panel hidden inspect-scroll">
+          <div id="bookmarkList" class="kv-list mono"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- BOTTOM QUEST TICKER -->
+    <footer class="quest-bar card">
+      <div class="quest-list" id="questList"></div>
+      <div id="activityTicker" class="mono activity-text">Ready.</div>
+    </footer>
+  </div>
+
+  <!-- COMMAND PALETTE (Ctrl+K) -->
+  <div id="paletteBackdrop" class="palette-backdrop hidden">
+    <div class="palette card" role="dialog" aria-label="Command palette">
+      <input id="paletteInput" class="ctrl-input palette-input" type="text" placeholder="Type container name, port, theme (harbor/retro), or 'hail all'..." />
+      <div id="paletteResults" class="palette-results"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
